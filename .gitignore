@@ -1,0 +1,105 @@
+# ================================
+# Python / Backend
+# ================================
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/**/*.pyo
+backend/.env
+backend/data/features.json
+backend/data/soundboard/*.mp3
+backend/data/soundboard/*.wav
+backend/piper_models/
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+
+# ================================
+# Node.js / Frontend
+# ================================
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+frontend/.env*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.pnp.*
+frontend/.yarn/*
+frontend/coverage/
+
+# ================================
+# IDE & Editors
+# ================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# ================================
+# OS Files
+# ================================
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ================================
+# Logs & Databases
+# ================================
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# ================================
+# Build & Distribution
+# ================================
+dist/
+build/
+*.egg-info/
+*.egg
+
+# ================================
+# Environment Variables
+# ================================
+.env
+.env.local
+.env.*.local
+
+# ================================
+# Temporary Files
+# ================================
+tmp/
+temp/
+*.tmp
+*.bak
+*.cache
+
+# ================================
+# Audio/Video Files (ใหญ่เกิน)
+# ================================
+*.mp3
+*.wav
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# ================================
+# Keep These (ไฟล์ config สำคัญ)
+# ================================
+!backend/data/soundboard/soundboard.json
+!backend/requirements.txt
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json

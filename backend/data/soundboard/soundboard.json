@@ -1,0 +1,52 @@
+{
+  "sfx": [
+    {
+      "id": "airhorn",
+      "name": "Airhorn",
+      "filename": "piuw.mp3",
+      "hotkey": "ctrl+1",
+      "volume": 0.8,
+      "category": "fun"
+    },
+    {
+      "id": "laugh",
+      "name": "Laugh",
+      "filename": "laugh.mp3",
+      "hotkey": "ctrl+2",
+      "volume": 0.7,
+      "category": "fun"
+    },
+    {
+      "id": "rimshot",
+      "name": "Rimshot",
+      "filename": "rimshot.mp3",
+      "hotkey": "ctrl+3",
+      "volume": 0.8,
+      "category": "fun"
+    },
+    {
+      "id": "applause",
+      "name": "Applause",
+      "filename": "applause.mp3",
+      "hotkey": "ctrl+4",
+      "volume": 0.7,
+      "category": "fun"
+    },
+    {
+      "id": "crickets",
+      "name": "Crickets",
+      "filename": "crickets.mp3",
+      "hotkey": "ctrl+5",
+      "volume": 0.6,
+      "category": "fun"
+    },
+    {
+      "id": "sad_trombone",
+      "name": "Sad Trombone",
+      "filename": "sad-trombone.mp3",
+      "hotkey": "ctrl+6",
+      "volume": 0.7,
+      "category": "fun"
+    }
+  ]
+}

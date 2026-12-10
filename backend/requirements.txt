@@ -1,0 +1,13 @@
+fastapi
+python-multipart
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+edge-tts
+pytchat
+langdetect
+piper-tts
+tltk
+pandas
+numpy
