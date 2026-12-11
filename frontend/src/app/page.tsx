@@ -85,6 +85,15 @@ function hueFor(cat: string) {
   return HUES[h % HUES.length];
 }
 
+// Description: คีย์ลัดที่ browser จองไว้ (เว็บดักไม่ได้) ใช้กันตอนตั้ง hotkey
+const RESERVED_HOTKEYS = new Set([
+  "ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4", "ctrl+5", "ctrl+6", "ctrl+7", "ctrl+8", "ctrl+9",
+  "ctrl+tab", "ctrl+shift+tab", "ctrl+t", "ctrl+w", "ctrl+n", "ctrl+l", "ctrl+k", "ctrl+d",
+  "ctrl+f", "ctrl+h", "ctrl+j", "ctrl+p", "ctrl+r", "ctrl+u", "ctrl+s",
+  "ctrl+shift+t", "ctrl+shift+n", "ctrl+shift+w", "ctrl+shift+r",
+  "f1", "f6", "f11", "f12", "alt+f4",
+]);
+
 // ---------------- Icons ----------------
 const ICONS: Record<string, ReactNode> = {
   grid: (<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>),
@@ -940,6 +949,11 @@ export default function HomePage() {
         e.preventDefault();
         const combo = buildCombo(e);
         if (!combo) return;
+        if (RESERVED_HOTKEYS.has(combo)) {
+          setCapturing(null);
+          pushToast("warning", `"${combo}" เป็นคีย์ที่ browser จองไว้ (เช่น สลับแท็บ) ระบบดักไม่ได้ — แนะนำ Ctrl+Alt+ตัวเลข หรือ F7-F9`);
+          return;
+        }
         if (capturing === "drawer") setDraft((d) => ({ ...d, hotkey: combo }));
         else setUpHotkey(combo);
         setCapturing(null);
@@ -1603,7 +1617,7 @@ export default function HomePage() {
                     <Icon n="keyboard" size={14} />{capturing === "drawer" ? "กดคีย์เลย..." : "ตั้งคีย์"}
                   </button>
                 </div>
-                <p className="text-[10.5px] text-slate-500 mt-1.5">แนะนำ: Ctrl+ตัวเลข หรือ Alt+ตัวอักษร • ใช้ได้ทั่วทุกหน้า</p>
+                <p className="text-[10.5px] text-slate-500 mt-1.5">แนะนำ: Ctrl+Alt+ตัวเลข หรือ F7-F9 • เลี่ยง Ctrl+ตัวเลขเดี่ยว เพราะ browser จองไว้สลับแท็บ</p>
               </div>
               <Slider label="ความดัง" value={draft.volume} min={0} max={1} step={0.05} accent={hueFor(drawerSfx.category)}
                 format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setDraft((d) => ({ ...d, volume: v }))} />

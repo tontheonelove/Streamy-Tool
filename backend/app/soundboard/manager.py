@@ -47,12 +47,12 @@ class SoundboardManager:
     def _create_default_config(self):
         """สร้างค่า default soundboard"""
         default_sfx = [
-            SFX(id="airhorn", name="Airhorn", filename="airhorn.mp3", hotkey="ctrl+1", volume=0.8, category="fun"),
-            SFX(id="laugh", name="Laugh", filename="laugh.mp3", hotkey="ctrl+2", volume=0.7, category="fun"),
-            SFX(id="rimshot", name="Rimshot", filename="rimshot.mp3", hotkey="ctrl+3", volume=0.8, category="fun"),
-            SFX(id="applause", name="Applause", filename="applause.mp3", hotkey="ctrl+4", volume=0.7, category="fun"),
-            SFX(id="crickets", name="Crickets", filename="crickets.mp3", hotkey="ctrl+5", volume=0.6, category="fun"),
-            SFX(id="sad_trombone", name="Sad Trombone", filename="sad-trombone.mp3", hotkey="ctrl+6", volume=0.7, category="fun"),
+            SFX(id="airhorn", name="Airhorn", filename="airhorn.mp3", hotkey="ctrl+alt+1", volume=0.8, category="fun"),
+            SFX(id="laugh", name="Laugh", filename="laugh.mp3", hotkey="ctrl+alt+2", volume=0.7, category="fun"),
+            SFX(id="rimshot", name="Rimshot", filename="rimshot.mp3", hotkey="ctrl+alt+3", volume=0.8, category="fun"),
+            SFX(id="applause", name="Applause", filename="applause.mp3", hotkey="ctrl+alt+4", volume=0.7, category="fun"),
+            SFX(id="crickets", name="Crickets", filename="crickets.mp3", hotkey="ctrl+alt+5", volume=0.6, category="fun"),
+            SFX(id="sad_trombone", name="Sad Trombone", filename="sad-trombone.mp3", hotkey="ctrl+alt+6", volume=0.7, category="fun"),
         ]
         self.sfx_list = {sfx.id: sfx for sfx in default_sfx}
         self._save_config()
