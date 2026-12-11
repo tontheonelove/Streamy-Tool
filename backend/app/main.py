@@ -111,9 +111,10 @@ async def get_audio_file(audio_id: str):
     data = get_audio(audio_id)
     if data is None:
         raise HTTPException(status_code=404, detail="Audio not found or expired")
+    media = "audio/wav" if data[:4] == b"RIFF" else "audio/mpeg"
     return Response(
         content=data,
-        media_type="audio/mpeg",
+        media_type=media,
         headers={"Cache-Control": "no-store"},
     )
 

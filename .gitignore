@@ -103,3 +103,7 @@ temp/
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/tsconfig.json
+
+# OmniVoice local TTS
+omnivoice/venv/
+omnivoice/*.wav
