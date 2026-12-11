@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions
-title YouTube Chat TTS Launcher
+title Streamy-Tool Launcher
 color 0A
 cd /d "%~dp0"
 
 echo.
 echo  ============================================
-echo     YouTube Chat TTS  -  One-Click Launcher
+echo     Streamy-Tool  -  One-Click Launcher
 echo  ============================================
 echo.
 

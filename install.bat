@@ -1,9 +1,9 @@
 @echo off
-title YouTube Chat TTS - Installer
+title Streamy-Tool - Installer
 color 0B
 cd /d "%~dp0"
 echo =========================================
-echo    YouTube Chat TTS - First Time Setup
+echo    Streamy-Tool - First Time Setup
 echo =========================================
 echo.
 
