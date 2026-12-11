@@ -191,6 +191,7 @@ npm run dev
 | `install.bat` | ติดตั้ง dependencies ทั้งหมด (รันครั้งแรก) |
 | `start.bat` | เริ่ม backend + frontend servers |
 | `stop.bat` | หยุด servers ทั้งหมด |
+| `update.bat` | อัปเดตเวอร์ชันล่าสุดจาก GitHub (สำรองข้อมูลให้อัตโนมัติ) |
 
 ### 💡 Tips
 
