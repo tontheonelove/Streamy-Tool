@@ -1,10 +1,9 @@
 "use client";
 
 // ============================================================
-// Streamy Tool — Dashboard (Redesign v2.1)
+// Streamy Tool — Dashboard (Redesign v2.2)
 // Description: App Shell แบบ Sidebar + Topbar + Live Monitor Rail
-// ทุกปุ่มต่อ API จริงของ Backend (FastAPI :8100)
-// v2.1: แก้ Next.js 16 prerender (new Date / localStorage)
+// v2.2: เพิ่ม Gender Detection (ครับ/ค่ะ → เสียงชาย/หญิง)
 // ============================================================
 
 import {
@@ -29,6 +28,7 @@ type Features = {
     volume: number;
     auto_language?: { enabled: boolean; voice_th: string; voice_en: string };
     voice_per_role?: { enabled: boolean; superchat: string; member: string; mod: string; normal: string };
+    gender_detection?: { enabled: boolean; male_voice: string; female_voice: string };
   };
   queue: {
     enabled: boolean;
@@ -177,14 +177,12 @@ const STYLES = `
 .st-root{font-family:'Anuphan','Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
 .font-disp{font-family:'Space Grotesk','Anuphan',sans-serif;}
 
-/* Scrollbar — ธีมของแอปเอง */
 .st-root *::-webkit-scrollbar{width:10px;height:10px}
 .st-root *::-webkit-scrollbar-track{background:rgba(15,27,48,.6);border-radius:8px}
 .st-root *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan),var(--indigo));border-radius:8px;border:2px solid #0b1424}
 .st-root *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--indigo),var(--magenta))}
 .st-root *{scrollbar-width:thin;scrollbar-color:#4f6df5 rgba(15,27,48,.6)}
 
-/* Background layers */
 .st-mesh{background:
   radial-gradient(at 12% -5%, rgba(34,211,238,.16) 0, transparent 46%),
   radial-gradient(at 88% 8%, rgba(232,121,249,.14) 0, transparent 46%),
@@ -196,14 +194,12 @@ const STYLES = `
 .st-aurora1{position:fixed;top:-160px;left:-120px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.16),transparent 65%);filter:blur(70px);animation:st-drift1 26s ease-in-out infinite;pointer-events:none}
 .st-aurora2{position:fixed;bottom:-180px;right:-140px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(232,121,249,.13),transparent 65%);filter:blur(80px);animation:st-drift2 32s ease-in-out infinite;pointer-events:none}
 
-/* Cards */
 .st-card{background:linear-gradient(165deg,rgba(16,28,49,.88),rgba(11,20,36,.92));border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(12px);box-shadow:0 4px 24px rgba(2,6,17,.45)}
 .st-card-hover{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
 .st-card-hover:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.35);box-shadow:0 10px 34px rgba(34,211,238,.12)}
 .st-grad-text{background:linear-gradient(90deg,var(--cyan),var(--indigo),var(--magenta));background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:st-shift 4s ease infinite}
 @keyframes st-shift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 
-/* Buttons */
 .st-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;border-radius:12px;transition:all .2s ease;cursor:pointer;border:1px solid transparent}
 .st-btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
 .st-btn-primary{background:linear-gradient(135deg,var(--cyan),var(--indigo));color:#04101f;position:relative;overflow:hidden}
@@ -221,7 +217,6 @@ const STYLES = `
 .st-icon-btn:hover{color:var(--text);background:rgba(148,163,184,.12);border-color:var(--line)}
 .st-icon-btn.danger:hover{color:#fda4af;background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.3)}
 
-/* Inputs */
 .st-input{width:100%;background:rgba(7,13,26,.75);border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:10px 14px;color:var(--text);font-size:14px;transition:all .2s;outline:none}
 .st-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
 .st-input::placeholder{color:#5b7089}
@@ -232,21 +227,18 @@ const STYLES = `
 .st-select option{background:#0b1424;color:var(--text)}
 .st-select-wrap>svg{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
 
-/* Range slider */
 .st-range{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;outline:none;cursor:pointer;transition:box-shadow .2s}
 .st-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.6);cursor:grab;transition:transform .15s}
 .st-range::-webkit-slider-thumb:hover{transform:scale(1.2)}
 .st-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.6);cursor:grab}
 .st-range:disabled{opacity:.4;cursor:not-allowed}
 
-/* Switch */
 .st-switch{position:relative;width:44px;height:24px;border-radius:99px;background:#26344d;border:1px solid rgba(148,163,184,.25);transition:all .25s;cursor:pointer;flex-shrink:0}
 .st-switch .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8fa3bf;transition:all .25s cubic-bezier(.34,1.56,.64,1)}
 .st-switch.on{background:linear-gradient(90deg,var(--cyan),var(--indigo));border-color:transparent;box-shadow:0 0 14px rgba(34,211,238,.4)}
 .st-switch.on .knob{left:22px;background:#fff}
 .st-switch:disabled{opacity:.4;cursor:not-allowed}
 
-/* Chips / badges */
 .st-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:rgba(148,163,184,.07);color:var(--muted);transition:all .18s;cursor:pointer;white-space:nowrap}
 .st-chip:hover{border-color:rgba(148,163,184,.35);color:var(--text)}
 .st-chip.active{background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.5);color:#67e8f9}
@@ -254,12 +246,10 @@ const STYLES = `
 @keyframes st-pulse{0%,100%{opacity:.55}50%{opacity:1}}
 .st-dot{width:7px;height:7px;border-radius:50%;animation:st-pulse 1.8s ease-in-out infinite}
 
-/* Progress + EQ */
 .st-progress{background:linear-gradient(90deg,var(--cyan),var(--indigo),var(--magenta));background-size:200% 100%;animation:st-shift 2.2s linear infinite;box-shadow:0 0 12px rgba(34,211,238,.55);transition:width .5s ease}
 @keyframes st-eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
 .st-eq{transform-origin:bottom;animation:st-eq .8s ease-in-out infinite;border-radius:3px}
 
-/* Motion */
 @keyframes st-fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .st-in{animation:st-fadeUp .45s ease both}
 @keyframes st-toastIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -273,12 +263,10 @@ const STYLES = `
 @keyframes st-spin{to{transform:rotate(360deg)}}
 .st-spin{animation:st-spin .8s linear infinite}
 
-/* Nav */
 .st-nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);transition:all .18s;cursor:pointer;border:1px solid transparent;text-align:left}
 .st-nav:hover{color:var(--text);background:rgba(148,163,184,.08)}
 .st-nav.active{color:#fff;background:linear-gradient(90deg,rgba(34,211,238,.16),rgba(129,140,248,.12));border-color:rgba(34,211,238,.35);box-shadow:inset 3px 0 0 var(--cyan)}
 
-/* Pad */
 .st-pad{position:relative;border-radius:16px;border:1px solid;transition:all .2s ease;overflow:hidden}
 .st-pad:hover{transform:translateY(-2px)}
 .st-pad.drag-over{outline:2px dashed var(--cyan);outline-offset:3px}
@@ -369,7 +357,6 @@ export default function HomePage() {
   // ---------- Core state ----------
   const [view, setView] = useState<ViewKey>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Description: นาฬิกาเริ่มที่ null แล้วตั้งใน useEffect (Next.js 16 ห้าม new Date ตอน prerender)
   const [now, setNow] = useState<Date | null>(null);
 
   const [health, setHealth] = useState<{ ok: boolean; ms: number | null }>({ ok: false, ms: null });
@@ -390,6 +377,7 @@ export default function HomePage() {
   const [busySend, setBusySend] = useState(false);
   const [lastAudio, setLastAudio] = useState<{ url: string; label: string } | null>(null);
   const [detected, setDetected] = useState<string | null>(null);
+  const [detectedGender, setDetectedGender] = useState<string | null>(null);
   const [sessionRead, setSessionRead] = useState(0);
 
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -403,7 +391,6 @@ export default function HomePage() {
   const [sfxSort, setSfxSort] = useState("custom");
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // Description: order/views เริ่มว่าง แล้วโหลดจาก localStorage ใน useEffect (กัน hydration mismatch)
   const [order, setOrder] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [viewName, setViewName] = useState("");
@@ -523,7 +510,6 @@ export default function HomePage() {
     }
   }, [req, fetchFeatures, fetchPresets, fetchSFX, fetchVoices, logActivity]);
 
-  // Description: โหลดลำดับ SFX + มุมมองที่บันทึกไว้ จาก localStorage (client เท่านั้น)
   useEffect(() => {
     setOrder(loadLS<string[]>("streamy:sfx-order", []));
     setSavedViews(loadLS<SavedView[]>("streamy:sfx-views", []));
@@ -541,22 +527,21 @@ export default function HomePage() {
     return () => { clearInterval(h); clearInterval(q); clearInterval(y); clearInterval(c); };
   }, [checkHealth, fetchQueue, fetchYoutube, logActivity]);
 
-  // Description: นับจำนวนข้อความที่อ่านในเซสชันนี้ (จับจังหวะเริ่มอ่าน)
   useEffect(() => {
     const playing = !!queue?.is_playing;
     if (playing && !prevPlayingRef.current) setSessionRead((c) => c + 1);
     prevPlayingRef.current = playing;
   }, [queue?.is_playing]);
 
-  // Description: ตรวจจับภาษาของข้อความในกล่องพิมพ์ (debounce)
+  // Description: ตรวจจับภาษา + เพศจากคำลงท้าย ของข้อความในกล่องพิมพ์ (debounce)
   useEffect(() => {
-    if (!text.trim() || !health.ok) { setDetected(null); return; }
+    if (!text.trim() || !health.ok) { setDetected(null); setDetectedGender(null); return; }
     let alive = true;
     const t = setTimeout(async () => {
       try {
         const d = await req(`/api/detect-language?text=${encodeURIComponent(text)}`, { method: "POST" });
-        if (alive) setDetected(d.detected_language);
-      } catch { if (alive) setDetected(null); }
+        if (alive) { setDetected(d.detected_language); setDetectedGender(d.detected_gender ?? null); }
+      } catch { if (alive) { setDetected(null); setDetectedGender(null); } }
     }, 450);
     return () => { alive = false; clearTimeout(t); };
   }, [text, health.ok, req]);
@@ -713,7 +698,7 @@ export default function HomePage() {
     });
   }, [req, pushToast, fetchPresets, logActivity, activePreset]);
 
-  // ---------- Soundboard: play / preview ----------
+  // ---------- Soundboard ----------
   const playSfx = useCallback(async (sfx: SFX) => {
     setPingPad(sfx.id);
     setTimeout(() => setPingPad((p) => (p === sfx.id ? null : p)), 650);
@@ -731,7 +716,6 @@ export default function HomePage() {
     a.play().catch(() => pushToast("warning", `ไม่พบไฟล์ "${sfx.filename}" — อัปโหลดไฟล์เสียงผ่านปุ่มอัปโหลดได้เลย`));
   }, [pushToast]);
 
-  // ---------- Soundboard: delete + undo (ดึงไฟล์เก็บไว้ก่อนลบ เพื่อกู้คืนได้จริง) ----------
   const deleteSfxFlow = useCallback(async (items: SFX[]) => {
     if (items.length === 0) return;
     const ids = new Set(items.map((s) => s.id));
@@ -772,7 +756,6 @@ export default function HomePage() {
     );
   }, [req, fetchSFX, pushToast, logActivity]);
 
-  // ---------- Soundboard: upload ----------
   const openUpload = useCallback(() => {
     setUpName(""); setUpHotkey(""); setUpVolume(0.8); setUpFile(null);
     setUploadOpen(true);
@@ -797,7 +780,6 @@ export default function HomePage() {
     finally { setUpBusy(false); }
   }, [upName, upFile, upVolume, upHotkey, fetchSFX, pushToast, logActivity]);
 
-  // ---------- Soundboard: edit drawer ----------
   const openDrawer = useCallback((s: SFX) => {
     setDrawerSfx(s);
     setDraft({ name: s.name, hotkey: s.hotkey ?? "", volume: s.volume });
@@ -817,7 +799,6 @@ export default function HomePage() {
     } catch { pushToast("error", "บันทึกไม่สำเร็จ"); fetchSFX(); }
   }, [drawerSfx, draft, req, pushToast, logActivity, fetchSFX]);
 
-  // ---------- Soundboard: selection / views / reorder ----------
   const canReorder = sfxSort === "custom" && !sfxQ && sfxCat === "all" && !selectMode;
 
   const categories = useMemo(() => Array.from(new Set(sfxList.map((s) => s.category))), [sfxList]);
@@ -931,7 +912,7 @@ export default function HomePage() {
     patchFeature("filters", "bad_words", (features.filters?.bad_words ?? []).filter((x) => x !== w));
   }, [features, patchFeature]);
 
-  // ---------- Hotkeys (global + capture) ----------
+  // ---------- Hotkeys ----------
   const buildCombo = (e: KeyboardEvent) => {
     const parts: string[] = [];
     if (e.ctrlKey) parts.push("ctrl");
@@ -976,7 +957,7 @@ export default function HomePage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [capturing, confirmState, uploadOpen, drawerSfx, sidebarOpen, sfxList, playSfx]);
+  }, [capturing, confirmState, uploadOpen, drawerSfx, sidebarOpen, sfxList, playSfx, pushToast]);
 
   // ---------- Derived ----------
   const thaiVoices = useMemo(() => voices.filter((v) => v.language.startsWith("th")), [voices]);
@@ -1010,12 +991,10 @@ export default function HomePage() {
       <div className="fixed inset-0 st-grain pointer-events-none" />
       <div className="st-aurora1" /><div className="st-aurora2" />
 
-      {/* ---------- Sidebar (desktop) ---------- */}
       <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 z-40 flex-col border-r border-[rgba(148,163,184,.12)] bg-[rgba(7,13,26,.82)] backdrop-blur-xl">
         <SidebarContent view={view} setView={setView} nav={NAV} health={health} />
       </aside>
 
-      {/* ---------- Sidebar (mobile) ---------- */}
       {sidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
@@ -1025,9 +1004,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ---------- Main column ---------- */}
       <div className="relative lg:pl-60">
-        {/* Topbar */}
         <header className="sticky top-0 z-30 h-16 flex items-center gap-3 px-4 sm:px-6 border-b border-[rgba(148,163,184,.12)] bg-[rgba(7,13,26,.78)] backdrop-blur-xl">
           <button className="st-icon-btn lg:hidden" aria-label="เปิดเมนู" onClick={() => setSidebarOpen(true)}><Icon n="menu" /></button>
           <div className="min-w-0">
@@ -1051,7 +1028,6 @@ export default function HomePage() {
           </div>
         </header>
 
-        {/* Content + Rail */}
         <main className="p-4 sm:p-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] items-start max-w-[1500px] mx-auto">
           <div className="min-w-0 space-y-6">
             {!health.ok && (
@@ -1068,7 +1044,6 @@ export default function HomePage() {
             {/* ================= VIEW: OVERVIEW ================= */}
             {view === "overview" && (
               <div className="space-y-6 st-in" key="overview">
-                {/* Stat cards */}
                 <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                   <StatCard icon="bolt" label="Backend" tone="#34d399" value={health.ok ? "Online" : "Offline"} sub={health.ok ? `พอร์ต 8100 • ${health.ms ?? "–"}ms` : "กำลังเชื่อมต่อใหม่..."} />
                   <StatCard icon="youtube" label="YouTube Chat" tone="#fb7185" value={ytRunning ? "LIVE" : "OFF"} sub={ytRunning && ytVideoId ? `ID: ${ytVideoId}` : "ยังไม่ได้ดึงแชท"} />
@@ -1081,7 +1056,6 @@ export default function HomePage() {
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-6">
-                  {/* YouTube connect */}
                   <SectionCard icon="youtube" title="เชื่อมต่อ YouTube Live" accent="#fb7185"
                     actions={<span className={`st-badge border ${ytRunning ? "bg-rose-400/10 border-rose-400/40 text-rose-300" : "bg-slate-400/10 border-slate-400/20 text-slate-400"}`}>{ytRunning ? "กำลังดึงแชท" : "พร้อมเชื่อมต่อ"}</span>}>
                     <div className="space-y-3">
@@ -1101,11 +1075,19 @@ export default function HomePage() {
                     </div>
                   </SectionCard>
 
-                  {/* Composer */}
                   <SectionCard icon="chat" title="ส่งข้อความเข้า Overlay" accent="#22d3ee"
-                    actions={detected && (
-                      <span className="st-badge bg-cyan-400/10 border border-cyan-400/40 text-cyan-300">
-                        ภาษา: {detected === "th" ? "ไทย 🇹🇭" : detected === "en" ? "อังกฤษ 🇬🇧" : "ผสม 🌐"}
+                    actions={(detected || detectedGender) && (
+                      <span className="flex items-center gap-2 flex-wrap justify-end">
+                        {detected && (
+                          <span className="st-badge bg-cyan-400/10 border border-cyan-400/40 text-cyan-300">
+                            ภาษา: {detected === "th" ? "ไทย 🇹🇭" : detected === "en" ? "อังกฤษ 🇬🇧" : "ผสม 🌐"}
+                          </span>
+                        )}
+                        {detectedGender && f?.tts?.gender_detection?.enabled && (
+                          <span className="st-badge bg-fuchsia-400/10 border border-fuchsia-400/40 text-fuchsia-300">
+                            เสียง: {detectedGender === "male" ? "ชาย 👨" : "หญิง 👩"}
+                          </span>
+                        )}
                       </span>
                     )}>
                     <div className="space-y-3">
@@ -1134,7 +1116,6 @@ export default function HomePage() {
                   </SectionCard>
                 </div>
 
-                {/* Quick soundboard strip */}
                 <SectionCard icon="pads" title="ซาวด์บอร์ดด่วน" accent="#e879f9"
                   actions={<button className="st-btn st-btn-ghost px-3 py-1.5 text-xs" onClick={() => setView("soundboard")}>จัดการทั้งหมด<Icon n="chevron" size={13} className="-rotate-90" /></button>}>
                   {sfxList.length === 0 ? (
@@ -1172,7 +1153,6 @@ export default function HomePage() {
                       </button>
                     </div>
                   }>
-                  {/* Toolbar */}
                   <div className="space-y-3 mb-4">
                     <div className="flex flex-wrap gap-3">
                       <div className="relative flex-1 min-w-[200px]">
@@ -1215,7 +1195,6 @@ export default function HomePage() {
                     {canReorder && <p className="text-[11px] text-slate-500 flex items-center gap-1.5"><Icon n="grip" size={13} />ลากการ์ดเพื่อจัดลำดับ • ปุ่มลัดกดใช้ได้ทุกหน้า (ยกเว้นตอนพิมพ์)</p>}
                   </div>
 
-                  {/* Bulk bar */}
                   {selectMode && (
                     <div className="flex flex-wrap items-center gap-2 mb-4 p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 st-in">
                       <span className="text-sm font-bold text-amber-200">เลือกแล้ว {selected.size} รายการ</span>
@@ -1230,7 +1209,6 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  {/* Pads grid */}
                   {visibleSfx.length === 0 ? (
                     <EmptyState icon="pads" text={sfxList.length === 0 ? "ยังไม่มีเสียงเอฟเฟกต์ — กดอัปโหลดเพื่อเพิ่มเสียงแรก (.mp3 / .wav)" : "ไม่พบรายการที่ตรงกับตัวกรอง"} />
                   ) : (
@@ -1301,7 +1279,6 @@ export default function HomePage() {
             {view === "voice" && (
               <div className="space-y-6 st-in" key="voice">
                 <div className="grid lg:grid-cols-2 gap-6">
-                  {/* TTS core */}
                   <SectionCard icon="mic" title="เครื่องยนต์อ่านเสียง" accent="#22d3ee"
                     actions={<div className="flex items-center gap-2"><span className="text-xs text-slate-400">{f?.tts?.enabled ? "เปิด" : "ปิด"}</span><Switch on={!!f?.tts?.enabled} disabled={disabled} onChange={(v) => toggleFeature("tts", v)} label="เปิดปิด TTS" /></div>}>
                     <div className={`space-y-5 ${!f?.tts?.enabled ? "opacity-50 pointer-events-none" : ""}`}>
@@ -1313,7 +1290,6 @@ export default function HomePage() {
                     </div>
                   </SectionCard>
 
-                  {/* Auto language */}
                   <SectionCard icon="bolt" title="สลับภาษาอัตโนมัติ" accent="#a3e635"
                     actions={<Switch on={!!f?.tts?.auto_language?.enabled} disabled={disabled} onChange={(v) => patchFeature("tts", "auto_language", { ...f?.tts?.auto_language, enabled: v })} label="สลับภาษาอัตโนมัติ" />}>
                     {f?.tts?.auto_language?.enabled ? (
@@ -1338,7 +1314,36 @@ export default function HomePage() {
                   </SectionCard>
                 </div>
 
-                {/* Voice per role */}
+                {/* Gender by ending words */}
+                <SectionCard icon="user" title="เสียงตามคำลงท้าย ชาย / หญิง" accent="#e879f9"
+                  actions={<Switch on={!!f?.tts?.gender_detection?.enabled} disabled={disabled} onChange={(v) => patchFeature("tts", "gender_detection", { ...f?.tts?.gender_detection, enabled: v })} label="เสียงตามคำลงท้าย" />}>
+                  {f?.tts?.gender_detection?.enabled ? (
+                    <div className="space-y-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-xs font-semibold text-sky-300 block mb-1.5">👨 เสียงชาย (ครับ / คับ / คัฟ)</label>
+                          <Select value={f.tts.gender_detection?.male_voice || "th-TH-NiwatNeural"} disabled={disabled} ariaLabel="เสียงชาย"
+                            onChange={(v) => patchFeature("tts", "gender_detection", { ...f.tts?.gender_detection, enabled: true, male_voice: v })}>
+                            {thaiVoices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="text-xs font-semibold text-fuchsia-300 block mb-1.5">👩 เสียงหญิง (ค่ะ / คะ / จ้า)</label>
+                          <Select value={f.tts.gender_detection?.female_voice || "th-TH-PremwadeeNeural"} disabled={disabled} ariaLabel="เสียงหญิง"
+                            onChange={(v) => patchFeature("tts", "gender_detection", { ...f.tts?.gender_detection, enabled: true, female_voice: v })}>
+                            {thaiVoices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                          </Select>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        ตรวจจับจากคำเช่น ครับ คับ คัฟ คร๊าบ / ค่ะ คะ ค๊ะ ค่า จ้า จ้ะ โดยไม่จำเป็นต้องอยู่ท้ายประโยค •
+                        ถ้ามีทั้งสองเพศในข้อความเดียว ใช้คำที่อยู่ท้ายสุดตัดสิน •
+                        ไม่พบคำเหล่านี้จะใช้เสียงตามการตั้งค่าอื่น • กันคำปลอมเช่น "คะแนน" "บังคับ" อัตโนมัติ
+                      </p>
+                    </div>
+                  ) : <EmptyState icon="user" text="ปิดอยู่ — เปิดเพื่อให้ข้อความที่มี ครับ/ค่ะ ใช้เสียงชาย/หญิงอัตโนมัติ" />}
+                </SectionCard>
+
                 <SectionCard icon="crown" title="เสียงแยกตามบทบาท" accent="#fbbf24"
                   actions={<Switch on={!!f?.tts?.voice_per_role?.enabled} disabled={disabled} onChange={(v) => patchFeature("tts", "voice_per_role", { ...f?.tts?.voice_per_role, enabled: v })} label="เสียงแยกตามบทบาท" />}>
                   {f?.tts?.voice_per_role?.enabled ? (
@@ -1361,7 +1366,6 @@ export default function HomePage() {
                   ) : <EmptyState icon="crown" text="ปิดอยู่ — เปิดเพื่อให้ Super Chat / Member / Mod ใช้เสียงคนละตัวกับแชททั่วไป" />}
                 </SectionCard>
 
-                {/* Voice library */}
                 <SectionCard icon="wave" title={`คลังเสียงทั้งหมด (${voices.length})`} accent="#818cf8">
                   <div className="flex flex-wrap gap-3 mb-4">
                     <div className="relative flex-1 min-w-[200px]">
@@ -1408,7 +1412,7 @@ export default function HomePage() {
                           แสดงเพิ่ม ({filteredVoices.length - vLimit} เสียงที่เหลือ)
                         </button>
                       )}
-                      <p className="text-[11px] text-slate-500 mt-3">หมายเหตุ: ถ้าเปิด “สลับภาษาอัตโนมัติ” หรือ “เสียงตามบทบาท” ไว้ ผลทดสอบจะใช้เสียงตามการตั้งค่านั้น</p>
+                      <p className="text-[11px] text-slate-500 mt-3">หมายเหตุ: ถ้าเปิด “สลับภาษาอัตโนมัติ” “เสียงตามคำลงท้าย” หรือ “เสียงตามบทบาท” ไว้ ผลทดสอบจะใช้เสียงตามการตั้งค่านั้น</p>
                     </>
                   )}
                 </SectionCard>
@@ -1419,7 +1423,6 @@ export default function HomePage() {
             {view === "settings" && (
               <div className="space-y-6 st-in" key="settings">
                 <div className="grid lg:grid-cols-2 gap-6">
-                  {/* Queue */}
                   <SectionCard icon="chat" title="ระบบคิว" accent="#e879f9"
                     actions={<Switch on={!!f?.queue?.enabled} disabled={disabled} onChange={(v) => toggleFeature("queue", v)} label="เปิดปิดคิว" />}>
                     <div className={`space-y-5 ${!f?.queue?.enabled ? "opacity-50 pointer-events-none" : ""}`}>
@@ -1438,7 +1441,6 @@ export default function HomePage() {
                     </div>
                   </SectionCard>
 
-                  {/* Filters */}
                   <SectionCard icon="filter" title="ตัวกรองข้อความ" accent="#34d399">
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
@@ -1473,7 +1475,6 @@ export default function HomePage() {
                   </SectionCard>
                 </div>
 
-                {/* Presets */}
                 <SectionCard icon="save" title={`พรีเซ็ต (${Object.keys(presets).length})`} accent="#22d3ee">
                   <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-3 mb-5">
                     <input className="st-input" placeholder="ชื่อพรีเซ็ต เช่น โหมดไลฟ์เกม" value={pName} onChange={(e) => setPName(e.target.value)} disabled={!health.ok}
@@ -1508,7 +1509,6 @@ export default function HomePage() {
                   )}
                 </SectionCard>
 
-                {/* Overlay links */}
                 <SectionCard icon="eye" title="Overlay สำหรับ OBS" accent="#818cf8">
                   <div className="grid sm:grid-cols-2 gap-3">
                     <a href="/studio" className="st-card st-card-hover p-4 flex items-center gap-3 no-underline">
@@ -1526,7 +1526,6 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Footer */}
             <footer className="text-center text-[11px] text-slate-500 pt-2 pb-4">
               <span className="font-disp font-bold st-grad-text">Streamy Tool</span> v{VERSION} — สร้างโดย{" "}
               <a className="text-slate-400 hover:text-cyan-300" href="https://youtube.com/@TonLikeIT" target="_blank" rel="noopener noreferrer">TonLikeIT</a>{" • "}
@@ -1534,7 +1533,7 @@ export default function HomePage() {
             </footer>
           </div>
 
-          {/* ================= RIGHT RAIL: Live Monitor ================= */}
+          {/* ================= RIGHT RAIL ================= */}
           <div className="space-y-5 xl:sticky xl:top-[84px]">
             <SectionCard icon="activity" title="มอนิเตอร์สด" accent="#22d3ee"
               actions={playing ? <EqBars /> : <span className="st-badge bg-slate-400/10 border border-slate-400/20 text-slate-400">IDLE</span>}>

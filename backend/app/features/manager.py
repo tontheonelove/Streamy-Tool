@@ -62,6 +62,11 @@ class FeatureFlags:
                         "enabled": False,
                         "voice_th": "th-TH-NiwatNeural",
                         "voice_en": "en-US-ChristopherNeural"
+                    },
+                    "gender_detection": {
+                        "enabled": False,
+                        "male_voice": "th-TH-NiwatNeural",
+                        "female_voice": "th-TH-PremwadeeNeural"
                     }
                 },
                 "queue": {

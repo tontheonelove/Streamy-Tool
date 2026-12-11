@@ -89,3 +89,24 @@ def get_voice_for_language(
     else:  # mixed
         # Description: ถ้าผสม ใช้เสียงไทยเป็นหลัก (เพราะข้อความส่วนใหญ่เป็นไทย)
         return voice_per_role.get("voice_th", default_voice)
+
+# Description: คำลงท้ายบอกเพศ (รวมศัพท์พิมพ์ผิดที่พบบ่อย) พร้อมขอบเขตกันคำปลอมเช่น คะแนน/บังคับ
+_MALE_ENDINGS = re.compile(
+    r"(?<![\u0E01-\u0E2E])(?:ครับ|คับ|คัฟ|ครัฟ|คร๊าบ|คราฟ)(?![\u0E01-\u0E2E\u0E30\u0E32-\u0E40\u0E41-\u0E45])"
+)
+_FEMALE_ENDINGS = re.compile(
+    r"(?<![\u0E01-\u0E2E])(?:ค่ะ|คะ|ค๊ะ|ค่า|จ้า|จ้ะ)(?![\u0E01-\u0E2E\u0E30\u0E32-\u0E40\u0E41-\u0E45])"
+)
+
+
+def detect_gender(text: str):
+    """Description: ตรวจจับเพศจากคำลงท้าย คืนค่า male / female / None"""
+    male_ends = [m.end() for m in _MALE_ENDINGS.finditer(text)]
+    female_ends = [m.end() for m in _FEMALE_ENDINGS.finditer(text)]
+    if not male_ends and not female_ends:
+        return None
+    if not male_ends:
+        return "female"
+    if not female_ends:
+        return "male"
+    return "male" if max(male_ends) > max(female_ends) else "female"

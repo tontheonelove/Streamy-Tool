@@ -99,13 +99,15 @@ class YouTubeChatListener:
                     tts_config = features.get("tts", {})
                     auto_lang_config = tts_config.get("auto_language")
                     voice_per_role_config = tts_config.get("voice_per_role")
+                    gender_config = tts_config.get("gender_detection")
                     
                     # Description: สร้างเสียง
                     filename = await generate_audio(
                         text,
                         role=role,
                         auto_lang_config=auto_lang_config,
-                        voice_per_role_config=voice_per_role_config
+                        voice_per_role_config=voice_per_role_config,
+                        gender_config=gender_config
                     )
                     audio_url = f"/api/audio/{filename}"
                     added = await queue_manager.add(text, audio_url)

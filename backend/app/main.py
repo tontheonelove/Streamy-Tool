@@ -83,6 +83,7 @@ async def test_tts(req: TTSRequest):
     tts_config = features.get("tts", {})
     auto_lang_config = tts_config.get("auto_language")
     voice_per_role_config = tts_config.get("voice_per_role")
+    gender_config = tts_config.get("gender_detection")
     
     voice_to_use = req.voice
     if auto_lang_config and auto_lang_config.get("enabled"):
@@ -98,7 +99,8 @@ async def test_tts(req: TTSRequest):
         voice_to_use,
         auto_lang_config=auto_lang_config,
         role=req.role,
-        voice_per_role_config=voice_per_role_config
+        voice_per_role_config=voice_per_role_config,
+        gender_config=gender_config
     )
     return {"filename": audio_id, "audio_url": f"/api/audio/{audio_id}"}
 
@@ -159,7 +161,8 @@ async def send_to_overlay(req: TTSRequest):
         voice_to_use,
         auto_lang_config=auto_lang_config,
         role=req.role,
-        voice_per_role_config=voice_per_role_config
+        voice_per_role_config=voice_per_role_config,
+        gender_config=gender_config
     )
     audio_url = f"/api/audio/{audio_id}"
 
@@ -402,6 +405,8 @@ async def get_sfx_audio(filename: str):
 
 @app.post("/api/detect-language")
 async def detect_lang(text: str):
-    """Description: ตรวจจับภาษาของข้อความ (th/en/mixed)"""
+    """Description: ตรวจจับภาษาและเพศจากคำลงท้าย"""
+    from app.utils.language import detect_gender
     lang = detect_language(text)
-    return {"text": text, "detected_language": lang}
+    gender = detect_gender(text)
+    return {"text": text, "detected_language": lang, "detected_gender": gender}

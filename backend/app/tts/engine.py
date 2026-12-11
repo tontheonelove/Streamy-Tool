@@ -19,7 +19,8 @@ async def generate_audio(
     pitch: float = 1.0,
     auto_lang_config: dict = None,
     role: str = "normal",
-    voice_per_role_config: dict = None
+    voice_per_role_config: dict = None,
+    gender_config: dict = None
 ) -> str:
     """
     สร้างเสียงจากข้อความ
@@ -44,6 +45,15 @@ async def generate_audio(
         from app.utils.language import detect_language, get_voice_for_language
         detected = detect_language(text)
         voice = get_voice_for_language(detected, auto_lang_config, voice)
+    
+    # Description: ถ้าเปิด gender detection ให้เลือกเสียงชาย/หญิงตามคำลงท้าย (ชนะทุกกฎ)
+    if gender_config and gender_config.get("enabled"):
+        from app.utils.language import detect_gender
+        gender = detect_gender(text)
+        if gender == "male":
+            voice = gender_config.get("male_voice", voice)
+        elif gender == "female":
+            voice = gender_config.get("female_voice", voice)
     
     # Description: Auto-detect provider จาก voice ID
     if not provider:
