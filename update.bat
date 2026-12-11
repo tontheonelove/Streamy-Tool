@@ -46,7 +46,6 @@ for /f "delims=" %%i in ('git rev-parse HEAD 2^>nul') do set BEFORE=%%i
 REM Description: [2/7] Stop running servers (file locks on Windows)
 echo [2/7] Stopping running servers...
 echo         Note: other Node.js apps will also be closed.
-taskkill /fi "WINDOWTITLE eq Streamy-OmniVoice*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Backend*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Frontend*" /t /f >nul 2>&1
 taskkill /im uvicorn.exe /f >nul 2>&1
@@ -112,16 +111,6 @@ if errorlevel 1 (
 )
 if exist "venv\Scripts\deactivate.bat" call venv\Scripts\deactivate.bat
 popd
-
-REM Description: [5.5/7] Update OmniVoice dependencies (ข้ามถ้าไม่ได้ติดตั้ง)
-if exist "omnivoice\venv\Scripts\activate.bat" (
-    echo [5.5/7] Updating OmniVoice dependencies...
-    pushd omnivoice
-    call venv\Scripts\activate.bat
-    python -m pip install -r requirements-omnivoice.txt
-    if exist "venv\Scripts\deactivate.bat" call venv\Scripts\deactivate.bat
-    popd
-)
 
 REM Description: [6/7] Update frontend dependencies + ensure .env.local
 echo [6/7] Updating frontend dependencies...

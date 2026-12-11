@@ -19,6 +19,27 @@ class FeatureFlags:
         self.presets: Dict[str, Dict[str, Any]] = {}
         self._load_config()
     
+    # Description: แมปเสียง legacy ที่เลิกใช้แล้ว กลับเป็น edge-tts กัน config/preset เก่าพัง
+    LEGACY_VOICE_MAP = {
+        "omni:th-male": "th-TH-NiwatNeural",
+        "omni:th-female": "th-TH-PremwadeeNeural",
+        "omni:en-male": "en-US-ChristopherNeural",
+        "omni:en-female": "en-US-AriaNeural",
+        "omni:auto": "th-TH-NiwatNeural",
+    }
+
+    def _migrate_legacy_voices(self, node):
+        """Description: เดิน recursive แปลง voice id เก่าทุกจุดใน config/preset"""
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(v, str) and v in self.LEGACY_VOICE_MAP:
+                    node[k] = self.LEGACY_VOICE_MAP[v]
+                else:
+                    self._migrate_legacy_voices(v)
+        elif isinstance(node, list):
+            for item in node:
+                self._migrate_legacy_voices(item)
+
     def _load_config(self):
         """โหลด config จากไฟล์ JSON"""
         if not os.path.exists(self.config_path):
@@ -29,6 +50,9 @@ class FeatureFlags:
             data = json.load(f)
             self.config = data.get('features', {})
             self.presets = data.get('presets', {})
+            self._migrate_legacy_voices(self.config)
+            for p in self.presets.values():
+                self._migrate_legacy_voices(p.get('features', {}))
     
     def _save_config(self):
         """บันทึก config ลงไฟล์ JSON"""
@@ -158,6 +182,7 @@ class FeatureFlags:
                 return False
             preset = self.presets[preset_id]
             self.config = preset['features'].copy()
+            self._migrate_legacy_voices(self.config)
             self._save_config()
             return True
     

@@ -27,15 +27,8 @@ if not exist frontend\.env.local (
 )
 
 rem -- Description: ปิดเซิร์ฟเวอร์ Streamy ตัวเดิม (กันไฟล์ .next ถูกล็อกตอน build ซ้ำ) --
-taskkill /fi "WINDOWTITLE eq Streamy-OmniVoice*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Backend*"  /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Frontend*" /t /f >nul 2>&1
-
-rem -- Description: เปิด OmniVoice local TTS ถ้าติดตั้งไว้ (โหลดโมเดลขนานกับ build) --
-if exist "omnivoice\venv\Scripts\activate.bat" (
-    echo  [0/4] Starting OmniVoice local TTS (port 8101)...
-    start "Streamy-OmniVoice" /D "%~dp0omnivoice" cmd /k run_omnivoice.bat
-)
 
 rem -- Description: [1/4] Build frontend แบบ production ทุกครั้งก่อนเปิด --
 echo  [1/4] Building frontend (production)... may take 30-60s
@@ -62,7 +55,6 @@ start "Streamy-Frontend" cmd /k "cd frontend && npm start"
 echo  [4/4] Waiting for servers to be ready...
 call :wait_ready "http://127.0.0.1:8100/api/health" 45 "Backend"
 call :wait_ready "http://localhost:3000" 90 "Frontend"
-if exist "omnivoice\venv\Scripts\activate.bat" call :wait_ready "http://127.0.0.1:8101/health" 90 "OmniVoice"
 
 rem -- Description: เปิดเบราว์เซอร์อัตโนมัติเมื่อ Frontend พร้อมจริง (เปิดเฉพาะ Dashboard) --
 echo.

@@ -3,7 +3,6 @@ title Streamy-Tool Stopper
 echo Stopping Streamy-Tool servers...
 
 rem -- Description: /T = kill ทั้ง process tree (cmd + python/node ลูก) กัน port ค้าง --
-taskkill /fi "WINDOWTITLE eq Streamy-OmniVoice*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Backend*"  /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq Streamy-Frontend*" /t /f >nul 2>&1
 taskkill /im uvicorn.exe /f >nul 2>&1

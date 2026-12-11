@@ -7,7 +7,6 @@
 [![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white)](https://python.org)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Latest-green?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![OmniVoice](https://img.shields.io/badge/Local_TTS-OmniVoice-purple)](https://github.com/k2-fsa/OmniVoice)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Made with ❤️ by [TonLikeIT](https://youtube.com/@TonLikeIT)**
@@ -24,7 +23,6 @@
 - [🛠️ Tech Stack](#️-tech-stack)
 - [📦 Installation](#-installation)
 - [🚀 Usage](#-usage)
-- [🧠 Local TTS Mode (OmniVoice)](#-local-tts-mode-omnivoice)
 - [🎮 Batch Scripts](#-batch-scripts)
 - [📁 Project Structure](#-project-structure)
 - [🎯 API Endpoints](#-api-endpoints)
@@ -32,7 +30,7 @@
 - [🧯 Troubleshooting](#-troubleshooting)
 - [🎯 Roadmap](#-roadmap)
 - [👨‍💻 Developer](#-developer)
-- [🙏 Acknowledgments & Credits](#-acknowledgments--credits)
+- [🙏 Acknowledgments](#-acknowledgments)
 
 ---
 
@@ -48,12 +46,6 @@
 - ✅ **Feature Flags** - เปิด/ปิดฟีเจอร์แบบ real-time
 - ✅ **Presets** - บันทึก/โหลดชุดค่าที่ตั้งไว้
 
-### 🧠 Local AI TTS (Optional)
-- ✅ **OmniVoice Integration** - TTS ประมวลผลบน GPU ของคุณเอง ไม่พึ่ง cloud ไม่โดน rate limit เหมาะกับไลฟ์ยาว 2-4 ชม.
-- ✅ **Hybrid Fallback** - ถ้า OmniVoice ล่ม/รีสตาร์ท ระบบสลับไป edge-tts อัตโนมัติรายข้อความ ไลฟ์ไม่เงียบ
-- ✅ **VRAM Watchdog** - รีสตาร์ท service เองเมื่อครบ N ครั้งหรือ VRAM เกินเกณฑ์ กัน memory leak ระหว่างไลฟ์ยาว
-- ✅ **Two Modes** - คนไม่มี GPU ใช้โหมด cloud (edge-tts) ได้เต็มรูปแบบโดยไม่ต้องติดตั้งอะไรเพิ่ม
-
 ### 🎨 UI/UX
 - 🎨 **Professional Dashboard** - Sidebar + Topbar + Live Monitor Rail
 - 📦 **Collapsible Panels & Saved Views** - เปิด/ปิด section, บันทึกมุมมองกรองเสียง
@@ -62,8 +54,8 @@
 - ⌨️ **Global Hotkeys** - กดปุ่มลัดเล่น SFX ได้ทุกหน้า (กันคีย์ที่ browser จองไว้อัตโนมัติ)
 
 ### 🔊 Audio
-- 🗣️ **Edge TTS** - Microsoft Edge TTS (300+ เสียง, โหมด cloud)
-- 🧠 **OmniVoice** - Local zero-shot TTS 600+ ภาษา (โหมด GPU, optional)
+- 🗣️ **Edge TTS** - Microsoft Edge TTS (300+ เสียง)
+- 🔁 **Auto Retry** - กัน connection หลุดชั่วคราวฝั่งบริการ (close code 1006)
 - 💾 **In-Memory Cache** - ไม่เก็บไฟล์เสียง TTS ลง disk
 - 🧹 **Auto Cleanup** - ลบเสียงเก่าอัตโนมัติ
 - 🎚️ **Volume & Speed Control** - ปรับระดับเสียง/ความเร็วอ่าน
@@ -79,10 +71,8 @@
 | FastAPI | Latest | Web framework |
 | Uvicorn | Latest | ASGI server |
 | pytchat | Latest | YouTube chat scraping |
-| edge-tts | Latest | Cloud text-to-speech |
+| edge-tts | Latest | Text-to-speech |
 | langdetect | Latest | Language detection |
-| **OmniVoice** *(optional)* | 0.2.x | Local GPU text-to-speech |
-| **PyTorch** *(optional)* | 2.8 + cu126 | GPU inference (cu126 รองรับ GTX 10xx) |
 
 ### Frontend
 | Technology | Version | Purpose |
@@ -100,7 +90,6 @@
 - ✅ **Python 3.11**
 - ✅ **Node.js 18+**
 - ✅ **npm**
-- 🧠 *(Optional)* **NVIDIA GPU VRAM ≥ 3GB** สำหรับโหมด OmniVoice (ทดสอบแล้วบน GTX 1060 6GB)
 
 ### 🚀 Quick Install (Windows)
 
@@ -111,13 +100,10 @@ install.bat
 ```
 
 Script จะติดตั้งอัตโนมัติ:
-1. สร้าง Python virtual environment (backend)
+1. สร้าง Python virtual environment
 2. ติดตั้ง backend dependencies
 3. ติดตั้ง frontend dependencies
 4. สร้าง `.env.local` ถ้ายังไม่มี
-5. **ถาม:** `Install OmniVoice local GPU TTS? (Y/N)`
-   - **Y** = สร้าง venv แยกใน `omnivoice/` + ติดตั้ง PyTorch cu126 + OmniVoice
-   - **N** = ข้าม (ใช้โหมด cloud ได้เต็มรูปแบบ)
 
 ### 📝 Manual Installation
 
@@ -147,21 +133,6 @@ npm install
 echo NEXT_PUBLIC_API_URL=http://127.0.0.1:8100 > .env.local
 ```
 
-#### 4. OmniVoice Setup (Optional — เฉพาะคนมี GPU)
-
-```bash
-cd omnivoice
-py -3.11 -m venv venv
-venv\Scripts\activate
-
-# GTX 10xx (Pascal) ต้องใช้ cu126 — cu128 ตัดการรองรับ Pascal แล้ว
-pip install torch==2.8.0+cu126 torchaudio==2.8.0+cu126 --extra-index-url https://download.pytorch.org/whl/cu126
-pip install -r requirements-omnivoice.txt
-```
-
-โมเดล (~3.3 GB) จะดาวน์โหลดอัตโนมัติจาก Hugging Face ครั้งแรกที่รัน
-หรือโหลดล่วงหน้า: `hf download k2-fsa/OmniVoice`
-
 ---
 
 ## 🚀 Usage
@@ -174,11 +145,7 @@ pip install -r requirements-omnivoice.txt
 | อัปเดตเวอร์ชัน | ดับเบิลคลิก `update.bat` |
 | ปิดทั้งหมด | ดับเบิลคลิก `stop.bat` |
 
-`start.bat` จะ:
-1. เปิด OmniVoice (ถ้าติดตั้งไว้) — โหลดโมเดลขนานกับ build
-2. Build frontend แบบ production
-3. เปิด Backend (8100) + Frontend (3000) + OmniVoice (8101) แยกหน้าต่าง
-4. รอทุก service พร้อมแล้วเปิด browser ให้เอง
+`start.bat` จะ build frontend แบบ production แล้วเปิด Backend (8100) + Frontend (3000) แยกหน้าต่าง รอพร้อมแล้วเปิด browser ให้เอง
 
 ### 📝 Manual Start
 
@@ -195,12 +162,6 @@ cd frontend
 npm run build && npm start
 ```
 
-**Terminal 3 - OmniVoice (optional):**
-```bash
-cd omnivoice
-run_omnivoice.bat
-```
-
 ### 🌐 Access the Application
 
 | Service | URL |
@@ -209,7 +170,6 @@ run_omnivoice.bat
 | Overlay (for OBS) | http://localhost:3000/overlay |
 | Overlay Studio | http://localhost:3000/studio |
 | Backend API Docs | http://127.0.0.1:8100/docs |
-| OmniVoice Health | http://127.0.0.1:8101/health |
 
 ### 📺 OBS Integration
 
@@ -225,38 +185,14 @@ run_omnivoice.bat
 
 ---
 
-## 🧠 Local TTS Mode (OmniVoice)
-
-Streamy Tool มี **2 โหมดเสียง** เลือกได้อิสระต่อเสียง/ต่อบทบาท:
-
-| | ☁️ Cloud Mode (edge-tts) | 🧠 Local Mode (OmniVoice) |
-|---|---|---|
-| ต้องมี GPU | ❌ | ✅ (VRAM ≥ 3GB) |
-| ต้องมีอินเทอร์เน็ต | ✅ | ❌ (หลังโหลดโมเดลแล้ว) |
-| Rate limit | มี (เสี่ยงตอนแชทพีค) | ไม่มี |
-| ความเร็ว | ~1-2 วิ/ประโยค | ~2-3 วิ/ประโยค (GTX 1060, num_step=16) |
-| จำนวนเสียง | 300+ | 5 preset design + cloning |
-| การติดตั้ง | มาในตัว | install.bat ตอบ Y |
-
-**วิธีใช้:** หน้าสตูดิโอเสียง → dropdown จะแสดงเสียง `OmniVoice Thai Male/Female (omnivoice)` เมื่อ service ทำงานอยู่ → เลือก用在ช่องเสียงตามบทบาท/เพศ ได้เลย
-
-**ความปลอดภัยระหว่างไลฟ์:**
-- OmniVoice ล่ม/รีสตาร์ท → ข้อความนั้น fallback ไป edge-tts อัตโนมัติ (log: `[OmniVoice fallback]`)
-- Watchdog รีสตาร์ท service เองทุก 200 ครั้ง หรือเมื่อ VRAM ≥ 5GB (ปรับผ่าน env ได้)
-- ปิด service ถาวร = กลับไปโหมด cloud ทั้งระบบโดยไม่ต้องแก้อะไร
-
-> 📌 หมายเหตุ: Voice Design ของ OmniVoice เทรนด้วยข้อมูลจีน/อังกฤษ เป็นหลัก ภาษาอื่นอาจไม่เสถียรบางเคส — ค่า preset ในตัวผ่านการทดสอบภาษาไทยแล้ว (ชายไทยใช้ instruct `"male"` ซึ่งเสถียรที่สุด)
-
----
-
 ## 🎮 Batch Scripts
 
 | Script | คำอธิบาย |
 |--------|----------|
-| `install.bat` | ติดตั้งทั้งหมด + ถามเลือกติดตั้ง OmniVoice (Y/N) |
-| `start.bat` | Build production + เปิด Backend/Frontend/(OmniVoice) + เปิด browser |
+| `install.bat` | ติดตั้ง dependencies ทั้งหมด (รันครั้งแรก) |
+| `start.bat` | Build production + เปิด Backend/Frontend + เปิด browser |
 | `stop.bat` | หยุดทุก service รวม process ลูก (กัน port ค้าง) |
-| `update.bat` | git pull + อัปเดต deps ทุกตัวรวม OmniVoice + สำรอง/กู้ข้อมูลอัตโนมัติ |
+| `update.bat` | git pull + อัปเดต deps + สำรอง/กู้ข้อมูลอัตโนมัติ |
 
 ---
 
@@ -273,17 +209,12 @@ streamy-tool/
 │   │   ├── soundboard/    # SFX manager
 │   │   ├── tts/           # TTS engine + retry
 │   │   ├── utils/         # Language + gender detection
-│   │   ├── voice/         # Providers: edge-tts / omnivoice (+fallback)
+│   │   ├── voice/         # Voice providers (edge-tts)
 │   │   ├── ws/            # WebSocket manager
 │   │   └── main.py        # FastAPI entry (8100)
 │   └── data/              # features.json, soundboard/
-├── frontend/
-│   └── src/app/           # Dashboard / overlay / studio
-└── omnivoice/             # Optional local TTS microservice (8101)
-    ├── server.py          # FastAPI + watchdog
-    ├── run_omnivoice.bat  # auto-restart loop
-    ├── requirements-omnivoice.txt
-    └── venv/              # แยกจาก backend (torch cu126)
+└── frontend/
+    └── src/app/           # Dashboard / overlay / studio
 ```
 
 ---
@@ -301,9 +232,9 @@ streamy-tool/
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/tts/test` | Test voice generation |
-| GET | `/api/audio/{id}` | Get audio (mp3/wav auto-detect) |
-| GET | `/api/voice/providers` | List providers + availability |
-| GET | `/api/voice/list` | List all voices (edge + omni) |
+| GET | `/api/audio/{id}` | Get audio file |
+| GET | `/api/voice/providers` | List providers |
+| GET | `/api/voice/list` | List all voices |
 | POST | `/api/detect-language` | Detect language + gender from text |
 
 ### 📋 Queue
@@ -333,13 +264,6 @@ streamy-tool/
 | POST | `/api/youtube/start` | Start listener |
 | POST | `/api/youtube/stop` | Stop listener |
 
-### 🧠 OmniVoice Service (port 8101)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Status, VRAM, generation count |
-| GET | `/api/voices` | Voice design presets |
-| POST | `/api/tts` | Generate WAV (text, voice, speed, instruct, num_step) |
-
 ---
 
 ## ⚙️ Configuration
@@ -366,8 +290,8 @@ streamy-tool/
     },
     "gender_detection": {
       "enabled": true,
-      "male_voice": "omni:th-male",
-      "female_voice": "omni:th-female"
+      "male_voice": "th-TH-NiwatNeural",
+      "female_voice": "th-TH-PremwadeeNeural"
     }
   },
   "queue": { "enabled": true, "max_size": 10, "cooldown_sec": 8.0 }
@@ -380,17 +304,6 @@ streamy-tool/
 ```env
 APP_NAME=Streamy Tool
 CORS_ORIGINS=http://localhost:3000
-OMNIVOICE_URL=http://127.0.0.1:8101
-OMNIVOICE_TIMEOUT=60
-```
-
-**OmniVoice (ตั้งก่อนรัน service หรือใน run_omnivoice.bat):**
-```env
-USE_HUB_KERNELS=0            # บังคับปิด hub kernels (กัน crash triton บน Windows) - bat ตั้งให้แล้ว
-OMNIVOICE_DTYPE=float16      # float32 ถ้าเจอปัญหาบน GPU เก่า
-OMNIVOICE_NUM_STEP=16        # 16=เร็ว, 32=คุณภาพเต็ม
-OMNIVOICE_MAX_GENERATIONS=200
-OMNIVOICE_VRAM_LIMIT_GB=5.0
 ```
 
 **Frontend (`frontend/.env.local`):**
@@ -404,14 +317,11 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 
 | อาการ | สาเหตุ | วิธีแก้ |
 |---|---|---|
-| `ModuleNotFoundError: No module named 'triton'` | transformers พยายามโหลด hub kernels ซึ่งต้องใช้ Triton (ไม่มีบน Windows) | ตั้ง `USE_HUB_KERNELS=0` (run_omnivoice.bat ตั้งให้แล้ว) |
-| `torch.cuda.is_available() = False` บน GTX 10xx | ติดตั้ง torch cu128 ซึ่งตัด Pascal | ติดตั้ง cu126 แทน + อัปเดตไดรเวอร์ GPU |
-| เสียงชายไทยออกเป็น "เสียงลม" | Voice Design ไม่เสถียรบาง attribute combo ในภาษาไทย | ใช้ instruct `"male"` เปล่าๆ (preset ในตัวตั้งไว้แล้ว) |
-| เสียง omni หายจาก dropdown | service ไม่ได้รัน | เปิด `run_omnivoice.bat` หรือเช็ค `:8101/health` |
-| log ขึ้น `[OmniVoice fallback]` | service ล่ม/กำลัง watchdog restart | ปกติ — ระบบใช้ edge-tts แทนชั่วคราว เปิด service กลับก็หายเอง |
-| VRAM โตเรื่อยๆ | memory leak ฝั่ง OmniVoice (issue #199) | watchdog รีสตาร์ทอัตโนมัติตามเกณฑ์ที่ตั้งไว้ |
-| port 8101 ชน | เปิด service ซ้ำ 2 instance | ใช้ `stop.bat` แล้วเปิดใหม่ทางเดียว |
+| เสียงหายบางข้อความช่วงแชทพีค | บริการ TTS ปิด connection ชั่วคราว (1006) | ระบบ retry 3 ครั้งอัตโนมัติแล้ว; ถ้ายังพังจะข้ามเฉพาะข้อความนั้น |
 | กด hotkey ไม่ติด | ใช้คีย์ที่ browser จอง (Ctrl+1..9 ฯลฯ) | ตั้งเป็น Ctrl+Alt+ตัวเลข หรือ F7-F9 |
+| เสียงวนลูป/echo ใน OBS | เปิดดูไลฟ์ตัวเองบนเครื่องสตรีม | ฟังจากอุปกรณ์อื่น หรือ mute เครื่องสตรีม; ตั้ง Browser source = Monitor Only |
+| Dropdown เสียงว่าง | Backend ไม่ทำงาน | เช็ค `start.bat` / `http://127.0.0.1:8100/api/health` |
+| อัปเดตแล้วค่าตั้งหาย | — | `update.bat` สำรอง/กู้ `backend/data` ให้อัตโนมัติ |
 
 ---
 
@@ -423,8 +333,7 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 - [x] Feature Flags + Presets
 - [x] Professional Dashboard v2
 - [x] Production launcher (build + start) + updater
-- [x] **Custom TTS Provider: OmniVoice local GPU + hybrid fallback**
-- [ ] Voice cloning presets (อัดเสียงอ้างอิงเอง)
+- [ ] Commercial-clean TTS provider (Azure Speech official)
 - [ ] OBS deep integration (auto duck / scene switch)
 - [ ] Analytics + chat history
 - [ ] Multi-platform (Twitch / TikTok)
@@ -446,22 +355,10 @@ Full Stack Developer & AI Enthusiast
 
 ---
 
-## 🙏 Acknowledgments & Credits
+## 🙏 Acknowledgments
 
-### 🧠 OmniVoice — Local TTS Engine
-โปรเจกต์นี้ใช้ **OmniVoice** โดยทีม **k2-fsa** เป็นเครื่องยนต์ TTS แบบ local (optional):
-
-- 📦 Repository: [github.com/k2-fsa/OmniVoice](https://github.com/k2-fsa/OmniVoice)
-- 🤗 Model: [huggingface.co/k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice)
-- 📄 Paper: *OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models* (Zhu et al., 2026) — [arXiv:2604.00688](https://arxiv.org/abs/2604.00688)
-- ⚖️ **License:** โค้ด = Apache-2.0 / **น้ำหนักโมเดล = CC-BY-NC (non-commercial)**
-  → การใช้งานเชิงพาณิชย์ (รวมไลฟ์ที่มีรายได้) ต้องตรวจสอบเงื่อนไข license ของโมเดลก่อนใช้โหมด OmniVoice; โหมด edge-tts ไม่มีข้อจำกัดนี้
-- 🔒 ข้อปฏิบัติ: ใช้ voice cloning เฉพาะเสียงที่คุณมีสิทธิ์อนุญาตเท่านั้น ห้ามปลอมเสียงผู้อื่น
-
-### 🧰 Libraries & Frameworks
-- [edge-tts](https://github.com/rany2/edge-tts) — Microsoft Edge TTS (cloud mode)
+- [edge-tts](https://github.com/rany2/edge-tts) — Microsoft Edge TTS
 - [pytchat](https://github.com/taizan-hokuto/pytchat) — YouTube chat library
-- [PyTorch](https://pytorch.org) & [Transformers](https://github.com/huggingface/transformers) — GPU inference stack
 - [FastAPI](https://fastapi.tiangolo.com) — Web framework
 - [Next.js](https://nextjs.org) — React framework
 - [Tailwind CSS](https://tailwindcss.com) — Utility-first CSS
@@ -470,8 +367,7 @@ Full Stack Developer & AI Enthusiast
 
 ## 📝 License
 
-โค้ดของ Streamy Tool: **MIT License** — ดู [LICENSE](LICENSE)
-ส่วนประกอบ third-party (รวม OmniVoice model weights) อยู่ภายใต้ license ของตัวเองดังระบุใน Credits
+MIT License - ดูรายละเอียดที่ [LICENSE](LICENSE)
 
 ---
 

@@ -36,21 +36,6 @@ if not exist frontend\.env.local (
 )
 
 echo.
-set /p OMNI_CHOICE=Install OmniVoice local GPU TTS? (Y/N): 
-if /i "%OMNI_CHOICE%"=="Y" (
-    echo [5/5] Installing OmniVoice ^(torch cu126 for GTX 10xx^)...
-    cd omnivoice
-    if not exist venv (
-        python -m venv venv
-    )
-    call venv\Scripts\activate.bat
-    python -m pip install --upgrade pip >nul
-    pip install -r requirements-omnivoice.txt
-    call venv\Scripts\deactivate.bat
-    cd ..
-)
-
-echo.
 echo =========================================
 echo    Setup Complete! Run start.bat next.
 echo =========================================
