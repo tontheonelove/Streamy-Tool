@@ -146,7 +146,7 @@ echo NEXT_PUBLIC_API_URL=http://127.0.0.1:8100 > .env.local
 
 ### 🎮 Quick Start (Windows)
 
-แค่ดับเบิลคลิก `start.bat`
+แค่ดับเบิลคลิก `start.bat`  หรืออัพเดตโปรแกรม แค่ดับเบิลคลิก `update.bat`
 
 Script จะเปิด backend และ frontend อัตโนมัติในหน้าต่างแยก
 
