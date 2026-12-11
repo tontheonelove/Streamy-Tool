@@ -1316,7 +1316,11 @@ export default function HomePage() {
 
                 {/* Gender by ending words */}
                 <SectionCard icon="user" title="เสียงตามคำลงท้าย ชาย / หญิง" accent="#e879f9"
-                  actions={<Switch on={!!f?.tts?.gender_detection?.enabled} disabled={disabled} onChange={(v) => patchFeature("tts", "gender_detection", { ...f?.tts?.gender_detection, enabled: v })} label="เสียงตามคำลงท้าย" />}>
+                  actions={<Switch on={!!f?.tts?.gender_detection?.enabled} disabled={disabled} onChange={(v) => patchFeature("tts", "gender_detection", {
+                  enabled: v,
+                  male_voice: f?.tts?.gender_detection?.male_voice || "th-TH-NiwatNeural",
+                  female_voice: f?.tts?.gender_detection?.female_voice || "th-TH-PremwadeeNeural",
+                })} label="เสียงตามคำลงท้าย" />}>
                   {f?.tts?.gender_detection?.enabled ? (
                     <div className="space-y-4">
                       <div className="grid sm:grid-cols-2 gap-4">

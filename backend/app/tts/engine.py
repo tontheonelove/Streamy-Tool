@@ -51,9 +51,9 @@ async def generate_audio(
         from app.utils.language import detect_gender
         gender = detect_gender(text)
         if gender == "male":
-            voice = gender_config.get("male_voice", voice)
+            voice = gender_config.get("male_voice") or "th-TH-NiwatNeural"
         elif gender == "female":
-            voice = gender_config.get("female_voice", voice)
+            voice = gender_config.get("female_voice") or "th-TH-PremwadeeNeural"
     
     # Description: Auto-detect provider จาก voice ID
     if not provider:
