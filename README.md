@@ -201,37 +201,6 @@ npm run dev
 
 ---
 
-## 📁 Project Structure
-
-```
-youtube-chat-tts/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── routers/
-│   │   └── services/
-│   ├── data/
-│   │   ├── features.json
-│   │   ├── presets/
-│   │   └── soundboard/
-│   ├── requirements.txt
-│   └── .env
-├── frontend/
-│   ├── app/
-│   │   ├── page.tsx
-│   │   ├── overlay/
-│   │   └── studio/
-│   ├── components/
-│   ├── package.json
-│   └── .env.local
-├── install.bat
-├── start.bat
-├── stop.bat
-└── README.md
-```
-
----
-
 ## 🎯 API Endpoints
 
 ### 🔍 Health & Status
