@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description="Streamy Tool - Complete streaming tools for streamers (TTS, Soundboard, OBS Integration)",
-    version="1.3.0",
+    version="1.0",
     lifespan=lifespan,
 )
 

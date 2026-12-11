@@ -7,6 +7,7 @@ cd /d "%~dp0"
 echo.
 echo  ============================================
 echo     Streamy-Tool  -  One-Click Launcher
+echo     Production Mode: build + start
 echo  ============================================
 echo.
 
@@ -25,13 +26,33 @@ if not exist frontend\.env.local (
     > frontend\.env.local echo NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 )
 
-echo  [1/3] Starting FastAPI Backend  (port 8100)...
+rem -- Description: ปิดเซิร์ฟเวอร์ Streamy ตัวเดิม (กันไฟล์ .next ถูกล็อกตอน build ซ้ำ) --
+taskkill /fi "WINDOWTITLE eq Streamy-Backend*"  /t /f >nul 2>&1
+taskkill /fi "WINDOWTITLE eq Streamy-Frontend*" /t /f >nul 2>&1
+
+rem -- Description: [1/4] Build frontend แบบ production ทุกครั้งก่อนเปิด --
+echo  [1/4] Building frontend (production)... may take 30-60s
+pushd frontend
+call npm run build
+if errorlevel 1 (
+    popd
+    echo.
+    echo  [ERROR] Build failed - servers NOT started.
+    echo          Fix the error above, then run start.bat again.
+    pause
+    exit /b 1
+)
+popd
+echo    [OK] Build complete.
+echo.
+
+echo  [2/4] Starting FastAPI Backend  (port 8100)...
 start "Streamy-Backend" cmd /k "cd backend && call venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8100"
 
-echo  [2/3] Starting Next.js Frontend (port 3000)...
-start "Streamy-Frontend" cmd /k "cd frontend && npm run dev"
+echo  [3/4] Starting Next.js Frontend (port 3000, production)...
+start "Streamy-Frontend" cmd /k "cd frontend && npm start"
 
-echo  [3/3] Waiting for servers to be ready...
+echo  [4/4] Waiting for servers to be ready...
 call :wait_ready "http://127.0.0.1:8100/api/health" 45 "Backend"
 call :wait_ready "http://localhost:3000" 90 "Frontend"
 

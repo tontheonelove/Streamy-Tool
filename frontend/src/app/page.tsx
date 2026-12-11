@@ -18,7 +18,7 @@ import {
 } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8100";
-const VERSION = "1.3.0";
+const VERSION = "1.0";
 
 // ---------------- Types ----------------
 type Features = {
