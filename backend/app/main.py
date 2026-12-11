@@ -32,12 +32,27 @@ async def cleanup_memory_cache():
         cleanup_cache()
 
 
+async def warmup_makham():
+    """Description: โหลด MakHam engine ล่วงหน้าใน background กันดีเลย์ข้อความแรก"""
+    try:
+        from app.voice.manager import voice_manager
+        prov = voice_manager.providers.get("makham")
+        if prov and await prov.is_available():
+            await prov.generate("เทส", "makham:female")
+            await prov.generate("เทส", "makham:male")
+            print("[warmup] MakHam engines ready")
+    except Exception as e:
+        print(f"[warmup] skip makham: {type(e).__name__}: {e}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Description: เปิด/ปิด background task ตอน startup/shutdown"""
     task = asyncio.create_task(cleanup_memory_cache())
+    warmup = asyncio.create_task(warmup_makham())
     yield
     task.cancel()
+    warmup.cancel()
 
 
 app = FastAPI(
@@ -85,14 +100,8 @@ async def test_tts(req: TTSRequest):
     voice_per_role_config = tts_config.get("voice_per_role")
     gender_config = tts_config.get("gender_detection")
     
+    # Description: ส่งเสียงที่เลือกตรงๆ ให้ engine จัดการ override ที่เดียว
     voice_to_use = req.voice
-    if auto_lang_config and auto_lang_config.get("enabled"):
-        from app.utils.language import detect_language
-        detected = detect_language(req.text)
-        if detected == "th":
-            voice_to_use = auto_lang_config.get("voice_th", req.voice)
-        elif detected == "en":
-            voice_to_use = auto_lang_config.get("voice_en", req.voice)
     
     audio_id = await generate_audio(
         req.text,
@@ -148,14 +157,8 @@ async def send_to_overlay(req: TTSRequest):
     auto_lang_config = tts_config.get("auto_language")
     voice_per_role_config = tts_config.get("voice_per_role")
     
+    # Description: ส่งเสียงที่เลือกตรงๆ ให้ engine จัดการ override ที่เดียว
     voice_to_use = req.voice
-    if auto_lang_config and auto_lang_config.get("enabled"):
-        from app.utils.language import detect_language
-        detected = detect_language(req.text)
-        if detected == "th":
-            voice_to_use = auto_lang_config.get("voice_th", req.voice)
-        elif detected == "en":
-            voice_to_use = auto_lang_config.get("voice_en", req.voice)
     
     audio_id = await generate_audio(
         req.text,

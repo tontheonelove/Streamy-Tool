@@ -11,3 +11,5 @@ piper-tts
 tltk
 pandas
 numpy
+pythaitts
+soundfile

@@ -5,6 +5,7 @@ Voice Manager
 from typing import Dict, List, Optional
 from .base import VoiceProvider, VoiceInfo
 from .edge_provider import EdgeTTSProvider
+from .makham_provider import MakHamProvider
 # from .piper_provider import PiperProvider  # Description: ปิดชั่วคราว รอติดตั้ง tltk/dependencies ครบ
 
 
@@ -12,6 +13,7 @@ class VoiceManager:
     def __init__(self):
         self.providers: Dict[str, VoiceProvider] = {
             "edge-tts": EdgeTTSProvider(),
+            "makham": MakHamProvider(),
             # "piper": PiperProvider(),  # Description: ปิดชั่วคราว รอ dependencies พร้อม
         }
         self.default_provider = "edge-tts"
