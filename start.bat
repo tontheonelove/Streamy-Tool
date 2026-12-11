@@ -26,10 +26,10 @@ if not exist frontend\.env.local (
 )
 
 echo  [1/3] Starting FastAPI Backend  (port 8100)...
-start "ChatTTS-Backend" cmd /k "cd backend && call venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8100"
+start "Streamy-Backend" cmd /k "cd backend && call venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8100"
 
 echo  [2/3] Starting Next.js Frontend (port 3000)...
-start "ChatTTS-Frontend" cmd /k "cd frontend && npm run dev"
+start "Streamy-Frontend" cmd /k "cd frontend && npm run dev"
 
 echo  [3/3] Waiting for servers to be ready...
 call :wait_ready "http://127.0.0.1:8100/api/health" 45 "Backend"
