@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pathlib import Path
+import os
 import uuid
 
 from app.config import get_settings
@@ -18,6 +19,8 @@ from app.queue.manager import queue_manager
 from app.chat.youtube import listener
 from app.ws.manager import manager
 from app.features.manager import feature_flags
+from app.soundboard.manager import soundboard_manager
+from app.utils.language import detect_language
 
 settings = get_settings()
 
@@ -300,3 +303,105 @@ async def get_voice_list(provider: str = None):
         }
         for v in voices
     ]
+
+
+
+# ========== Soundboard API ==========
+
+@app.get("/api/soundboard/list")
+async def get_soundboard():
+    """Description: ดึงรายการ SFX ทั้งหมด"""
+    return [s.dict() for s in soundboard_manager.get_all()]
+
+
+@app.post("/api/soundboard/play/{sfx_id}")
+async def play_sfx(sfx_id: str):
+    """Description: เล่น SFX และ broadcast ไปยัง Overlay"""
+    sfx = soundboard_manager.get(sfx_id)
+    if not sfx:
+        raise HTTPException(status_code=404, detail="SFX not found")
+    await manager.broadcast({
+        "type": "sfx_play",
+        "sfx_id": sfx.id,
+        "filename": sfx.filename,
+        "volume": sfx.volume
+    })
+    return {"status": "playing", "sfx_id": sfx_id}
+
+
+@app.post("/api/soundboard/upload")
+async def upload_sfx(
+    name: str,
+    volume: float = 1.0,
+    hotkey: Optional[str] = None,
+    file: UploadFile = File(...)
+):
+    """Description: อัปโหลด custom SFX (name/volume/hotkey ส่งผ่าน query string)"""
+    import shutil
+    ext = os.path.splitext(file.filename or "")[1].lower() or ".mp3"
+    filename = f"custom_{uuid.uuid4().hex[:8]}{ext}"
+    file_path = soundboard_manager.data_dir / filename
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    sfx = soundboard_manager.add(
+        name=name,
+        filename=filename,
+        hotkey=hotkey,
+        volume=volume,
+        category="custom"
+    )
+    return {"status": "uploaded", "sfx": sfx.dict()}
+
+
+@app.put("/api/soundboard/{sfx_id}")
+async def update_sfx(
+    sfx_id: str,
+    name: Optional[str] = None,
+    hotkey: Optional[str] = None,
+    volume: Optional[float] = None
+):
+    """Description: แก้ไขชื่อ/ปุ่มลัด/ความดัง ของ SFX"""
+    updates = {}
+    if name is not None:
+        updates["name"] = name
+    if hotkey is not None:
+        updates["hotkey"] = hotkey if hotkey else None
+    if volume is not None:
+        updates["volume"] = volume
+    sfx = soundboard_manager.update(sfx_id, **updates)
+    if not sfx:
+        raise HTTPException(status_code=404, detail="SFX not found")
+    return {"status": "updated", "sfx": sfx.dict()}
+
+
+@app.delete("/api/soundboard/{sfx_id}")
+async def delete_sfx(sfx_id: str):
+    """Description: ลบ SFX และไฟล์เสียง"""
+    if not soundboard_manager.delete(sfx_id):
+        raise HTTPException(status_code=404, detail="SFX not found")
+    return {"status": "deleted", "sfx_id": sfx_id}
+
+
+@app.get("/api/soundboard/audio/{filename}")
+async def get_sfx_audio(filename: str):
+    """Description: ส่งไฟล์เสียง SFX ให้ Overlay/Dashboard เล่น"""
+    safe_name = Path(filename).name
+    file_path = soundboard_manager.data_dir / safe_name
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    media = {
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".ogg": "audio/ogg",
+        ".m4a": "audio/mp4",
+    }.get(file_path.suffix.lower(), "audio/mpeg")
+    return FileResponse(path=file_path, media_type=media, filename=safe_name)
+
+
+# ========== Language Detection API ==========
+
+@app.post("/api/detect-language")
+async def detect_lang(text: str):
+    """Description: ตรวจจับภาษาของข้อความ (th/en/mixed)"""
+    lang = detect_language(text)
+    return {"text": text, "detected_language": lang}
