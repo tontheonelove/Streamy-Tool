@@ -132,6 +132,14 @@ async def get_audio_file(audio_id: str):
 async def websocket_endpoint(websocket: WebSocket):
     """Description: จุดเชื่อมต่อ WebSocket ของหน้า OBS Overlay"""
     await manager.connect(websocket)
+    # Description: ส่งสถานะ BGM ปัจจุบันให้ overlay ที่เพิ่งเชื่อมต่อ (refresh OBS แล้วเพลงกลับเอง)
+    try:
+        from app.bgm.manager import bgm_manager
+        st = bgm_manager.state()
+        if st.get("playing"):
+            await websocket.send_json({"type": "bgm_state", **st})
+    except Exception:
+        pass
     try:
         while True:
             data = await websocket.receive_json()
@@ -414,3 +422,93 @@ async def detect_lang(text: str):
     lang = detect_language(text)
     gender = detect_gender(text)
     return {"text": text, "detected_language": lang, "detected_gender": gender}
+
+
+
+# ========== BGM API ==========
+
+@app.get("/api/bgm/list")
+async def bgm_list():
+    """Description: คลังเพลง + สถานะเล่นปัจจุบัน"""
+    from app.bgm.manager import bgm_manager
+    return {"tracks": [t.dict() for t in bgm_manager.get_all()], "state": bgm_manager.state()}
+
+
+@app.post("/api/bgm/upload")
+async def bgm_upload(name: str, volume: float = 0.5, loop: bool = True, file: UploadFile = File(...)):
+    """Description: อัปโหลดเพลงพื้นหลัง"""
+    import shutil
+    from app.bgm.manager import bgm_manager
+    ext = os.path.splitext(file.filename or "")[1].lower() or ".mp3"
+    filename = f"bgm_{uuid.uuid4().hex[:8]}{ext}"
+    with open(bgm_manager.data_dir / filename, "wb") as buf:
+        shutil.copyfileobj(file.file, buf)
+    t = bgm_manager.add(name=name, filename=filename, volume=volume, loop=loop)
+    return {"status": "uploaded", "track": t.dict()}
+
+
+@app.put("/api/bgm/{track_id}")
+async def bgm_update(track_id: str, name: Optional[str] = None, volume: Optional[float] = None, loop: Optional[bool] = None):
+    """Description: แก้ชื่อ/เสียง/loop ของเพลง"""
+    from app.bgm.manager import bgm_manager
+    kw = {}
+    if name is not None: kw["name"] = name
+    if volume is not None: kw["volume"] = volume
+    if loop is not None: kw["loop"] = loop
+    t = bgm_manager.update(track_id, **kw)
+    if not t:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return {"status": "updated", "track": t.dict()}
+
+
+@app.delete("/api/bgm/{track_id}")
+async def bgm_delete(track_id: str):
+    """Description: ลบเพลง (หยุดถ้าเล่นอยู่)"""
+    from app.bgm.manager import bgm_manager
+    was_current = bgm_manager.current_id == track_id
+    if not bgm_manager.delete(track_id):
+        raise HTTPException(status_code=404, detail="Track not found")
+    if was_current:
+        await manager.broadcast({"type": "bgm_stop"})
+    return {"status": "deleted"}
+
+
+@app.post("/api/bgm/play/{track_id}")
+async def bgm_play(track_id: str):
+    """Description: เล่นเพลงพื้นหลังแบบ loop ออก Overlay"""
+    from app.bgm.manager import bgm_manager
+    st = bgm_manager.play(track_id)
+    if st is None or not st["filename"]:
+        raise HTTPException(status_code=404, detail="Track not found")
+    await manager.broadcast({"type": "bgm_play", **st})
+    return {"status": "playing", "state": st}
+
+
+@app.post("/api/bgm/stop")
+async def bgm_stop():
+    """Description: หยุดเพลงพื้นหลัง"""
+    from app.bgm.manager import bgm_manager
+    st = bgm_manager.stop()
+    await manager.broadcast({"type": "bgm_stop"})
+    return {"status": "stopped", "state": st}
+
+
+@app.post("/api/bgm/volume")
+async def bgm_volume(volume: float):
+    """Description: ปรับเสียงเพลงที่เล่นอยู่แบบเรียลไทม์"""
+    from app.bgm.manager import bgm_manager
+    st = bgm_manager.set_volume(volume)
+    await manager.broadcast({"type": "bgm_volume", "volume": st["volume"]})
+    return {"status": "ok", "state": st}
+
+
+@app.get("/api/bgm/audio/{filename}")
+async def bgm_audio(filename: str):
+    """Description: ส่งไฟล์เพลงให้ Overlay เล่น"""
+    from app.bgm.manager import bgm_manager
+    safe = Path(filename).name
+    p = bgm_manager.data_dir / safe
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Audio not found")
+    media = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4"}.get(p.suffix.lower(), "audio/mpeg")
+    return FileResponse(path=p, media_type=media, filename=safe)

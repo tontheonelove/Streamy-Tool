@@ -1,0 +1,1 @@
+"""BGM package — เพลงพื้นหลังสำหรับ Overlay/OBS"""

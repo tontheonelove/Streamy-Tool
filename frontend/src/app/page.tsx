@@ -1782,6 +1782,7 @@ function SidebarContent({ view, setView, nav, health }: {
           </button>
         ))}
         <div className="pt-3 mt-3 border-t border-[rgba(148,163,184,.1)] space-y-1.5">
+          <a href="/bgm" className="st-nav no-underline"><Icon n="wave" size={18} /><span className="flex-1">เพลงพื้นหลัง (BGM)</span></a>
           <a href="/studio" className="st-nav no-underline"><Icon n="eye" size={18} /><span className="flex-1">Overlay Studio</span><Icon n="external" size={13} /></a>
           <a href="/overlay" target="_blank" rel="noopener noreferrer" className="st-nav no-underline"><Icon n="external" size={18} /><span className="flex-1">เปิด Overlay (OBS)</span></a>
         </div>

@@ -1,9 +1,9 @@
 // frontend/src/app/overlay/page.tsx
 "use client";
 
-// Description: OBS Overlay แบบใหม่ — ไม่แสดงข้อความ/ป้ายใด ๆ
-// แสดงมาสคอต (GIF ของผู้ใช้ หรือ SVG ในตัว) เด้งเข้าพร้อมเสียง TTS และหายพร้อมเสียงจบ
-// โหมด live = เล่นเสียง+คุมคิว, โหมด preview = แสดงภาพอย่างเดียวสำหรับหน้า Studio
+// Description: OBS Overlay — มาสคอตเด้งพร้อมเสียง TTS, SFX และ BGM (loop) ในหน้าเดียว
+// โหมด live = เล่นเสียง+คุมคิว, โหมด preview = แสดงภาพอย่างเดียว (เงียบ) สำหรับหน้า Studio
+// BGM/TTS/SFX ใช้ Audio element แยกกัน + เก็บ ref กัน GC + retry autoplay
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_CONFIG, parseConfig, type OverlayConfig } from "@/lib/overlayConfig";
@@ -20,7 +20,7 @@ const CSS = `
 @keyframes ov-enter-pop{0%{opacity:0;transform:scale(.3) translateY(46px)}60%{opacity:1;transform:scale(1.08) translateY(-8px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 @keyframes ov-enter-slide{0%{opacity:0;transform:translateX(-70px)}100%{opacity:1;transform:translateX(0)}}
 @keyframes ov-enter-flip{0%{opacity:0;transform:perspective(700px) rotateY(92deg)}100%{opacity:1;transform:perspective(700px) rotateY(0)}}
-@keyframes ov-enter-drop{0%{opacity:0;transform:translateY(-90px) scale(.8)}60%{opacity:1;transform:translateY(10px) scale(1.05)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ov-enter-drop{0%{opacity:0;transform:translateY(-90px) scale(.8)}60%{opacity:1;transform:translateY(10px) scale(1.05)}100%{opacity:1;transform:translateY(0)}}
 @keyframes ov-exit{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.35) translateY(34px)}}
 @keyframes ov-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes ov-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
@@ -36,7 +36,7 @@ const CSS = `
 .ov-tip{animation:ov-tip 1.4s ease-in-out infinite}
 `;
 
-// Description: มาสคอต SVG ในตัว (ใช้เมื่อไม่มีไฟล์ GIF) — หุ่นลำโพงใส่หูฟัง กระพริบตา/ปล่อยคลื่นเสียงตอนพูด
+// Description: มาสคอต SVG ในตัว — หุ่นลำโพงใส่หูฟัง กระพริบตา/ปล่อยคลื่นเสียงตอนพูด
 function Mascot({ speaking }: { speaking: boolean }) {
   return (
     <svg viewBox="0 0 200 200" width="100%" style={{ display: "block" }}>
@@ -51,63 +51,44 @@ function Mascot({ speaking }: { speaking: boolean }) {
           <stop offset="100%" stopColor="#101a30" />
         </linearGradient>
       </defs>
-      {/* คลื่นเสียงด้านข้าง */}
       <g opacity={speaking ? 1 : 0} style={{ transition: "opacity .2s" }}>
         <path className="ov-wave" d="M178 92 q14 18 0 36" fill="none" stroke="#22d3ee" strokeWidth="5" strokeLinecap="round" />
         <path className="ov-wave" style={{ animationDelay: ".25s" }} d="M190 84 q20 26 0 52" fill="none" stroke="#e879f9" strokeWidth="5" strokeLinecap="round" />
         <path className="ov-wave" style={{ animationDelay: ".1s" }} d="M22 92 q-14 18 0 36" fill="none" stroke="#22d3ee" strokeWidth="5" strokeLinecap="round" />
         <path className="ov-wave" style={{ animationDelay: ".35s" }} d="M10 84 q-20 26 0 52" fill="none" stroke="#e879f9" strokeWidth="5" strokeLinecap="round" />
       </g>
-      {/* เสาอากาศ */}
       <line x1="100" y1="34" x2="100" y2="52" stroke="#818cf8" strokeWidth="6" strokeLinecap="round" />
       <circle className="ov-tip" cx="100" cy="28" r="9" fill="#a3e635" />
-      {/* หูฟัง */}
       <path d="M40 96 a60 60 0 0 1 120 0" fill="none" stroke="#e879f9" strokeWidth="10" strokeLinecap="round" />
       <rect x="30" y="92" width="18" height="34" rx="9" fill="#e879f9" />
       <rect x="152" y="92" width="18" height="34" rx="9" fill="#e879f9" />
-      {/* ตัว */}
       <circle cx="100" cy="112" r="62" fill="url(#ovBody)" />
       <circle cx="100" cy="112" r="50" fill="url(#ovFace)" />
-      {/* ตา */}
       <g className="ov-eye">
         <ellipse cx="80" cy="104" rx="9" ry="12" fill="#22d3ee" />
         <ellipse cx="120" cy="104" rx="9" ry="12" fill="#22d3ee" />
       </g>
-      {/* ปาก: ยิ้มตอนเงียบ / อ้าตอนพูด */}
       {speaking ? (
         <ellipse cx="100" cy="132" rx="12" ry="9" fill="#e879f9" />
       ) : (
         <path d="M86 130 q14 12 28 0" fill="none" stroke="#22d3ee" strokeWidth="5" strokeLinecap="round" />
       )}
-      {/* แก้ม */}
       <circle cx="66" cy="124" r="6" fill="#e879f9" opacity=".5" />
       <circle cx="134" cy="124" r="6" fill="#e879f9" opacity=".5" />
     </svg>
   );
 }
 
-// Description: แถบ equalizer เด้งตามจังหวะตอนพูด
 function EqBars() {
   return (
     <div style={{ display: "flex", gap: 5, justifyContent: "center", alignItems: "flex-end", height: 26, marginTop: 6 }}>
       {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <span
-          key={i}
-          className="ov-eq-bar"
-          style={{
-            width: 6,
-            height: 26,
-            borderRadius: 3,
-            background: i % 2 ? "#e879f9" : "#22d3ee",
-            animationDelay: `${i * 0.09}s`,
-          }}
-        />
+        <span key={i} className="ov-eq-bar" style={{ width: 6, height: 26, borderRadius: 3, background: i % 2 ? "#e879f9" : "#22d3ee", animationDelay: `${i * 0.09}s` }} />
       ))}
     </div>
   );
 }
 
-// Description: ตัวโน้ตลอยขึ้นตอนพูด
 function Notes() {
   const items = [
     { ch: "♪", left: "8%", delay: "0s", color: "#22d3ee" },
@@ -117,11 +98,7 @@ function Notes() {
   return (
     <>
       {items.map((n, i) => (
-        <span
-          key={i}
-          className="ov-note"
-          style={{ position: "absolute", left: n.left, top: -6, color: n.color, fontSize: 26, animationDelay: n.delay, textShadow: `0 0 12px ${n.color}` }}
-        >
+        <span key={i} className="ov-note" style={{ position: "absolute", left: n.left, top: -6, color: n.color, fontSize: 26, animationDelay: n.delay, textShadow: `0 0 12px ${n.color}` }}>
           {n.ch}
         </span>
       ))}
@@ -129,7 +106,6 @@ function Notes() {
   );
 }
 
-// Description: แปลงค่าตำแหน่งเป็น style จัดวางบนจอ (ไม่ยุ่งกับ transform ของ animation)
 function posStyle(pos: OverlayConfig["pos"]): React.CSSProperties {
   const m = 28;
   switch (pos) {
@@ -145,12 +121,16 @@ function posStyle(pos: OverlayConfig["pos"]): React.CSSProperties {
   }
 }
 
+const clampVol = (v: unknown) => Math.max(0, Math.min(1, typeof v === "number" ? v : 0.5));
+
 export default function OverlayPage() {
   const [cfg, setCfg] = useState<OverlayConfig>(DEFAULT_CONFIG);
   const [phase, setPhase] = useState<Phase>("hidden");
   const [playing, setPlaying] = useState(false);
   const [gifOk, setGifOk] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const liveAudioRef = useRef<HTMLAudioElement | null>(null);
+  const bgmRef = useRef<HTMLAudioElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cfgRef = useRef(cfg);
@@ -167,12 +147,34 @@ export default function OverlayPage() {
 
   const startExit = useCallback(() => {
     clearTimers();
+    liveAudioRef.current?.pause();
+    liveAudioRef.current = null;
     setPlaying(false);
     setPhase("exit");
     later(() => setPhase("hidden"), EXIT_MS);
   }, []);
 
-  // Description: จบเสียงหนึ่งคิว → บอก backend ให้เล่นคิวถัดไป (เฉพาะโหมด live) แล้วหดมาสคอตออก
+  // Description: หยุด BGM และคืน reference (กัน GC / กันเสียงค้าง)
+  const stopBgm = useCallback(() => {
+    bgmRef.current?.pause();
+    bgmRef.current = null;
+  }, []);
+
+  // Description: เล่น BGM แบบ loop — element แยกจาก TTS, เก็บ ref กัน GC, retry autoplay 1 ครั้ง
+  const playBgm = useCallback((d: { filename?: string; volume?: number; loop?: boolean; playing?: boolean }) => {
+    if (cfgRef.current.mode !== "live") return; // preview ต้องเงียบ
+    if (!d.filename || d.playing === false) { stopBgm(); return; }
+    bgmRef.current?.pause();
+    const b = new Audio(`${API_URL}/api/bgm/audio/${d.filename}`);
+    b.loop = d.loop !== false;
+    b.volume = clampVol(d.volume);
+    b.preload = "auto";
+    bgmRef.current = b;
+    b.play().catch(() => {
+      later(() => { b.play().catch(console.error); }, 400);
+    });
+  }, [stopBgm]);
+
   const handleEnded = useCallback(() => {
     if (cfgRef.current.mode === "live" && wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: "audio_ended" }));
@@ -180,14 +182,16 @@ export default function OverlayPage() {
     startExit();
   }, [startExit]);
 
-  // Description: รับคำสั่งเล่นเสียง → เด้งมาสคอตเข้า + เล่นเสียง (live) หรือจำลองจังหวะ (preview)
   const onPlay = useCallback((data: { audio_url?: string }) => {
     startEnter();
     setPlaying(true);
     if (cfgRef.current.mode === "live") {
-      const a = audioRef.current;
-      if (a && data.audio_url) {
-        a.src = `${API_URL}${data.audio_url}`;
+      if (data.audio_url) {
+        liveAudioRef.current?.pause();
+        const a = new Audio(`${API_URL}${data.audio_url}`);
+        liveAudioRef.current = a;
+        a.onended = () => handleEnded();
+        a.onerror = () => handleEnded();
         a.play().catch(() => handleEnded());
       } else {
         handleEnded();
@@ -197,7 +201,6 @@ export default function OverlayPage() {
     }
   }, [startEnter, startExit, handleEnded]);
 
-  // Description: อ่าน config จาก URL + รับ config/test จากหน้า Studio ผ่าน postMessage
   useEffect(() => {
     setCfg(parseConfig(window.location.search));
     const onMsg = (e: MessageEvent) => {
@@ -209,7 +212,6 @@ export default function OverlayPage() {
     return () => window.removeEventListener("message", onMsg);
   }, [onPlay]);
 
-  // Description: โหลด GIF ผู้ใช้ ถ้าไม่มี/เสีย ให้ fallback เป็นมาสคอต SVG ในตัว
   useEffect(() => {
     if (!cfg.gif || cfg.gif === "builtin") { setGifOk(false); return; }
     let alive = true;
@@ -220,7 +222,7 @@ export default function OverlayPage() {
     return () => { alive = false; };
   }, [cfg.gif]);
 
-  // Description: เชื่อม WebSocket พร้อมต่อใหม่อัตโนมัติเมื่อหลุด
+  // Description: WebSocket + รับคำสั่ง TTS / SFX / BGM / sync สถานะ
   useEffect(() => {
     let closed = false;
     let retry: ReturnType<typeof setTimeout>;
@@ -234,16 +236,19 @@ export default function OverlayPage() {
           if (d.type === "stop") startExit();
           if (d.type === "sfx_play") {
             const audio = new Audio(`${API_URL}/api/soundboard/audio/${d.filename}`);
-            audio.volume = d.volume || 1.0;
+            audio.volume = clampVol(d.volume ?? 1.0);
             audio.play().catch(console.error);
           }
+          if (d.type === "bgm_play" || d.type === "bgm_state") playBgm(d);
+          if (d.type === "bgm_stop") stopBgm();
+          if (d.type === "bgm_volume") { if (bgmRef.current) bgmRef.current.volume = clampVol(d.volume); }
         } catch { /* ignore malformed */ }
       };
       ws.onclose = () => { if (!closed) retry = setTimeout(connect, 1500); };
     };
     connect();
-    return () => { closed = true; clearTimeout(retry); wsRef.current?.close(); clearTimers(); };
-  }, [onPlay, startExit]);
+    return () => { closed = true; clearTimeout(retry); wsRef.current?.close(); clearTimers(); stopBgm(); };
+  }, [onPlay, startExit, stopBgm, playBgm]);
 
   const enterAnim = `ov-enter-${cfg.anim} ${ENTER_MS}ms cubic-bezier(.34,1.56,.64,1) both`;
   const exitAnim = `ov-exit ${EXIT_MS}ms ease-in both`;
