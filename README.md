@@ -24,6 +24,7 @@
 - [📦 Installation](#-installation)
 - [🚀 Usage](#-usage)
 - [🔊 TTS Providers](#-tts-providers)
+- [🎵 BGM Library](#-bgm-library)
 - [🎮 Batch Scripts](#-batch-scripts)
 - [📁 Project Structure](#-project-structure)
 - [🎯 API Endpoints](#-api-endpoints)
@@ -42,8 +43,9 @@
 - ✅ **Smart Priority Queue** - จัดลำดับ SuperChat > Member > Mod > Normal
 - ✅ **Voice per Role** - เสียงต่างกันตามประเภทผู้ส่ง
 - ✅ **Auto Language Detection** - ตรวจจับภาษาไทย/อังกฤษอัตโนมัติ
-- ✅ **Gender Detection** - แยกเสียงชาย/หญิงจากคำลงท้าย (ครับ/คับ/คัฟ → ชาย, ค่ะ/คะ/จ้า → หญิง) พร้อมกันคำปลอมเช่น "คะแนน"
+- ✅ **Gender Detection** - แยกเสียงชาย/หญิงจากคำลงท้าย (ครับ/คับ/คัฟ → ชาย, ค่ะ/คะ/จ้า → หญิง) จับแบบตรงๆ ไม่ต้องเว้นวรรค (`พี่ครับ` / `ค่ะพี่` ก็จับ); ถ้ามีทั้งสองเพศในข้อความเดียว ใช้คำท้ายสุดตัดสิน
 - ✅ **Soundboard** - ปุ่ม SFX เล่นใน Overlay, อัปโหลดเองได้, ลากจัดลำดับ, ปุ่มลัด, ลบแบบ Undo ได้
+- ✅ **BGM Library** - คลังเพลงพื้นหลังแบบ card grid: เล่น/หยุด/ปรับเสียงสด/วนลูป, อัปโหลดเอง, ลบแบบ Undo, sync สถานะเมื่อ refresh OBS
 - ✅ **Feature Flags** - เปิด/ปิดฟีเจอร์แบบ real-time
 - ✅ **Presets** - บันทึก/โหลดชุดค่าที่ตั้งไว้
 
@@ -52,12 +54,15 @@
 - 📦 **Collapsible Panels & Saved Views** - เปิด/ปิด section, บันทึกมุมมองกรองเสียง
 - ⚡ **Real-time Updates** - WebSocket + polling สำหรับ status/queue
 - 🎛️ **Voice Studio** - คลังเสียง 300+ ค้นหา/กรอง/ฟังตัวอย่างรายเสียง
+- 🎵 **BGM Card Grid** - หน้า `/bgm` ดีไซน์เดียวกับ Dashboard: cover waveform ต่อเพลง, now-playing bar, ค้นหา/กรอง/จัดเรียง, drawer แก้ไข
 - ⌨️ **Global Hotkeys** - กดปุ่มลัดเล่น SFX ได้ทุกหน้า (กันคีย์ที่ browser จองไว้อัตโนมัติ)
+- 📱 **Favicon + PWA Manifest** - ไอคอนครบชุด รองรับติดตั้งเป็นแอป
 
 ### 🔊 Audio
 - 🗣️ **Edge TTS** - Microsoft Edge TTS (300+ เสียง, โหมด cloud)
 - 🧠 **MakHamTTS** - TTS ภาษาไทย local รันบน CPU ไม่ต้องพึ่งเน็ต (PyThaiNLP, Apache-2.0)
 - 🔀 **Hybrid + Auto-fallback** - ไทยใช้ local, อังกฤษใช้ cloud; ถ้า MakHam พังสลับไป edge-tts อัตโนมัติรายข้อความ
+- 🎵 **BGM Loop Playback** - เพลงพื้นหลัง loop แยก Audio element จาก TTS/SFX (ไม่ตีกัน), ปรับเสียงเรียลไทม์, กลับเองเมื่อ OBS refresh
 - 🔁 **Auto Retry** - กัน connection หลุดชั่วคราวฝั่งบริการ (close code 1006)
 - 💾 **In-Memory Cache** - ไม่เก็บไฟล์เสียง TTS ลง disk
 - 🧹 **Auto Cleanup** - ลบเสียงเก่าอัตโนมัติ
@@ -172,6 +177,7 @@ npm run build && npm start
 | Service | URL |
 |---------|-----|
 | Dashboard | http://localhost:3000 |
+| BGM Library | http://localhost:3000/bgm |
 | Overlay (for OBS) | http://localhost:3000/overlay |
 | Overlay Studio | http://localhost:3000/studio |
 | Backend API Docs | http://127.0.0.1:8100/docs |
@@ -220,6 +226,28 @@ Streamy Tool มี **2 ผู้ให้บริการเสียง** �
 
 ---
 
+## 🎵 BGM Library
+
+เพลงพื้นหลังสำหรับไลฟ์ จัดการที่หน้า **`/bgm`** (ลิงก์ใน sidebar: "เพลงพื้นหลัง (BGM)")
+
+**ความสามารถ:**
+- 🎴 **Card grid** — cover waveform จำลองต่อเพลง + สีประจำเพลง, ปุ่มเล่นโผล่ตอน hover, การ์ดที่กำลังเล่นเรืองแสง + EQ เด้ง
+- ▶️ **เล่น / หยุด** — เพลง loop ออก Overlay/OBS ผ่าน WebSocket (`bgm_play` / `bgm_stop`)
+- 🎚️ **ปรับเสียงสด** — slider ใน now-playing bar ส่ง `bgm_volume` แบบเรียลไทม์
+- 🔁 **Loop / One-shot** — สลับต่อเพลงได้ในการ์ดหรือ drawer
+- 🎧 **Monitor** — ปุ่มหูฟังฟังตัวอย่างบนหน้านี้เท่านั้น (ไม่ส่ง OBS)
+- ✏️ **แก้ไข** — drawer เปลี่ยนชื่อ/เสียง/loop
+- 🗑️ **ลบแบบ Undo** — กู้คืนได้ภายใน 8 วินาที (ระบบเก็บไฟล์ไว้ก่อนลบจริง)
+- 🔍 **ค้นหา / กรอง / จัดเรียง** — ชื่อ, ลูป/ครั้งเดียว/กำลังเล่น, ล่าสุด/ชื่อ/ความดัง
+- 🔄 **OBS reconnect sync** — refresh OBS กลางไลฟ์ เพลงกลับเอง (backend ส่ง `bgm_state` ตอน connect)
+
+**ข้อควรรู้:**
+- BGM ใช้ **Audio element แยก** จาก TTS และ SFX ใน overlay หน้าเดียวกัน → พูดแชททับเพลงได้ เพลงไม่หยุด
+- ไฟล์เพลง + ค่าตั้งเก็บที่ `backend/data/bgm/` (สำรอง/กู้อัตโนมัติโดย `update.bat`)
+- ยัง**ไม่มี auto-duck** (ลดเสียงเพลงตอน TTS พูด) — อยู่ใน roadmap
+
+---
+
 ## 🎮 Batch Scripts
 
 | Script | คำอธิบาย |
@@ -227,7 +255,7 @@ Streamy Tool มี **2 ผู้ให้บริการเสียง** �
 | `install.bat` | ติดตั้ง dependencies ทั้งหมด (รวม MakHam ผ่าน requirements.txt) |
 | `start.bat` | Build production + เปิด Backend/Frontend + เปิด browser |
 | `stop.bat` | หยุดทุก service รวม process ลูก (กัน port ค้าง) |
-| `update.bat` | git pull + อัปเดต deps + สำรอง/กู้ข้อมูลอัตโนมัติ |
+| `update.bat` | git pull + อัปเดต deps + สำรอง/กู้ข้อมูลอัตโนมัติ (รวมคลัง BGM) |
 
 > 💡 MakHamTTS ติดตั้งผ่าน `requirements.txt` ใน venv เดียวกับ backend จึง**ไม่ต้องมี venv แยกหรือ script พิเศษ** — batch scripts ชุดเดิมใช้ได้ครบ
 
@@ -240,6 +268,7 @@ streamy-tool/
 ├── install.bat / start.bat / stop.bat / update.bat
 ├── backend/
 │   ├── app/
+│   │   ├── bgm/           # BGM manager (loop + สถานะเล่น)
 │   │   ├── chat/          # YouTube chat listener
 │   │   ├── features/      # Feature flags + presets
 │   │   ├── queue/         # Priority queue
@@ -249,9 +278,9 @@ streamy-tool/
 │   │   ├── voice/         # Providers: edge-tts + makham (fallback)
 │   │   ├── ws/            # WebSocket manager
 │   │   └── main.py        # FastAPI entry (8100) + MakHam warmup
-│   └── data/              # features.json, soundboard/
+│   └── data/              # features.json, soundboard/, bgm/
 └── frontend/
-    └── src/app/           # Dashboard / overlay / studio
+    └── src/app/           # Dashboard / overlay / studio / bgm
 ```
 
 ---
@@ -295,6 +324,18 @@ streamy-tool/
 | PUT/DELETE | `/api/soundboard/{id}` | Update/delete |
 | GET | `/api/soundboard/audio/{filename}` | SFX audio file |
 
+### 🎵 BGM
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/bgm/list` | คลังเพลง + สถานะเล่นปัจจุบัน |
+| POST | `/api/bgm/upload` | อัปโหลดเพลง (name/volume/loop + file) |
+| PUT | `/api/bgm/{id}` | แก้ชื่อ/เสียง/loop |
+| DELETE | `/api/bgm/{id}` | ลบเพลง (หยุดถ้าเล่นอยู่) |
+| POST | `/api/bgm/play/{id}` | เล่น loop ออก Overlay |
+| POST | `/api/bgm/stop` | หยุดเพลง |
+| POST | `/api/bgm/volume` | ปรับเสียงเรียลไทม์ |
+| GET | `/api/bgm/audio/{filename}` | ไฟล์เพลงให้ Overlay เล่น |
+
 ### 📺 YouTube
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -336,6 +377,7 @@ streamy-tool/
 ```
 
 > 💡 ค่าเสียงเป็นได้ทั้ง id ของ edge-tts (เช่น `th-TH-NiwatNeural`) หรือ MakHam (เช่น `makham:male`) — ระบบ routing อัตโนมัติตาม prefix
+> 💡 คลัง BGM เก็บที่ `backend/data/bgm/bgm.json` + ไฟล์เพลงในโฟลเดอร์เดียวกัน — `update.bat` สำรอง/กู้ให้อัตโนมัติ
 
 ### Environment Variables
 
@@ -360,10 +402,13 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 | ประโยคแรกหลังเปิดโปรแกรมช้า | MakHam โหลดโมเดลครั้งแรก | ระบบ warmup ให้แล้ว; ครั้งถัดไปเร็ว |
 | log ขึ้น `[MakHam fallback]` | MakHam พังชั่วคราว | ปกติ — ระบบใช้ edge-tts แทนเฉพาะข้อความนั้น |
 | เสียง MakHam ไม่โผล่ใน dropdown | ยังไม่ได้ติดตั้ง `pythaitts` | `pip install pythaitts soundfile` ใน venv แล้วรีสตาร์ท |
+| กดเล่น BGM แล้ว OBS เงียบ | OBS Browser Source แคช bundle เก่า (ก่อนมีโค้ด BGM) | หลัง build ใหม่: คลิกขวาที่ source → **Refresh** (หรือ restart OBS) |
+| BGM หายหลัง refresh OBS | — | ระบบส่ง `bgm_state` ตอน connect → เพลงกลับเอง; ถ้ายังเงียบให้ Refresh source |
+| อยากฟัง BGM บนเครื่องโดยไม่ออก OBS | ใช้ปุ่มหูฟัง (monitor) ในหน้า BGM | ฟังเฉพาะหน้านี้ ไม่ส่ง OBS |
 | กด hotkey ไม่ติด | ใช้คีย์ที่ browser จอง (Ctrl+1..9 ฯลฯ) | ตั้งเป็น Ctrl+Alt+ตัวเลข หรือ F7-F9 |
 | เสียงวนลูป/echo ใน OBS | เปิดดูไลฟ์ตัวเองบนเครื่องสตรีม | ฟังจากอุปกรณ์อื่น หรือ mute เครื่องสตรีม; ตั้ง Browser source = Monitor Only |
 | Dropdown เสียงว่างทั้งหมด | Backend ไม่ทำงาน | เช็ค `start.bat` / `http://127.0.0.1:8100/api/health` |
-| อัปเดตแล้วค่าตั้งหาย | — | `update.bat` สำรอง/กู้ `backend/data` ให้อัตโนมัติ |
+| อัปเดตแล้วค่าตั้ง/เพลงหาย | — | `update.bat` สำรอง/กู้ `backend/data` (รวม bgm) ให้อัตโนมัติ |
 
 ---
 
@@ -372,10 +417,12 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8100
 - [x] Auto Chat Reading + Priority Queue
 - [x] Voice per Role / Auto Language / Gender Detection
 - [x] Soundboard (upload, drag order, hotkeys, undo)
+- [x] **BGM Library (card grid, loop, live volume, undo, OBS sync)**
 - [x] Feature Flags + Presets
-- [x] Professional Dashboard v2
+- [x] Professional Dashboard v2 + Favicon/PWA
 - [x] Production launcher (build + start) + updater
 - [x] **MakHamTTS (local Thai TTS, Apache-2.0) + hybrid fallback**
+- [ ] BGM auto-duck (ลดเสียงเพลงตอน TTS พูด แล้วคืนเมื่อจบ)
 - [ ] Commercial-clean cloud TTS (Azure Speech official)
 - [ ] OBS deep integration (auto duck / scene switch)
 - [ ] Analytics + chat history
