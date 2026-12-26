@@ -4,6 +4,13 @@ title Streamy-Tool Launcher
 color 0A
 cd /d "%~dp0"
 
+rem -- Description: เปิด Drama-3 microservice (F:\drama3-thai) ในหน้าต่างแยก ถ้ายังไม่มี --
+tasklist /FI "WINDOWTITLE eq Drama-3 Thai Service*" | find /I "cmd.exe" >nul || (
+  if exist "F:\drama3-thai\run_service.bat" (
+    start "Drama-3 Thai Service" /MIN cmd /c "F:\drama3-thai\run_service.bat"
+  )
+)
+
 echo.
 echo  ============================================
 echo     Streamy-Tool  -  One-Click Launcher

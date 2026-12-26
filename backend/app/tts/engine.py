@@ -52,6 +52,8 @@ async def generate_audio(
             provider = "piper"
         elif voice.startswith("makham:"):
             provider = "makham"
+        elif voice.startswith("drama3:"):
+            provider = "drama3"
         else:
             provider = "edge-tts"
 
